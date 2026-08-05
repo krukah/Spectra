@@ -1,0 +1,17 @@
+# Rust / Cargo build output
+/target
+**/target
+
+# esp-generate produces Cargo.toml + Cargo.lock inside esp32s2-sniffer/ once you
+# run it; Cargo.lock SHOULD be committed for a firmware binary, so it's not ignored.
+
+# Flipper app build output
+*.fap
+.ufbt/
+
+# Editor / OS junk
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
