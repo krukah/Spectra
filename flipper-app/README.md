@@ -6,8 +6,8 @@ The Flipper Zero side. It does one thing: read UART records from the ESP32-S2 an
 
 The devboard mates to the Flipper's GPIO header, so this is handled by the connector — but for reference / breadboarding:
 
-- **ESP TX → Flipper pin 14 (RX)** — this is the data path (records in).
-- Flipper pin 13 (TX) → ESP RX — unused today (reserved for sending commands back).
+- **ESP `TXD0` (GPIO43) → Flipper pin 14 (RX)** — this is the data path (records in).
+- Flipper pin 13 (TX) → ESP `RXD0` (GPIO44) — unused today (reserved for sending commands back).
 - Common **GND**.
 - **115200 baud, 8N1.**
 

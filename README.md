@@ -35,25 +35,33 @@ The "external chip sniffs Wi-Fi → UART → Flipper displays" architecture only
 ```
 flips/
 ├── esp32s2-sniffer/       # ESP32-S2 firmware (Rust, no_std) — see its README
+│   ├── Cargo.toml         #  pinned by esp-generate 1.3.0; builds as committed
+│   ├── .cargo/config.toml #  target + build-std + espflash runner
 │   └── src/
 │       ├── dot11.rs       #  802.11 mgmt-frame parser  (pure core, unit-tested)
 │       ├── protocol.rs    #  UART wire format          (pure core, unit-tested)
 │       ├── sniffer.rs     #  promiscuous callback → static channel
-│       └── main.rs        #  embassy wiring (init block: reconcile w/ esp-generate)
-└── flipper-app/           # Flipper-side receiver/display — see its README
+│       └── main.rs        #  esp-rtos + radio bring-up, UART writer task
+├── flipper-app/           # Flipper-side receiver/display — see its README
+└── scripts/
+    ├── whats-connected.sh #  name the attached serial port (Flipper vs ESP32)
+    └── test-core.sh       #  run dot11/protocol tests on the host, no espup
 ```
 
 `dot11.rs` and `protocol.rs` are dependency-free and carry host-runnable tests — they're the durable core. `sniffer.rs`/`main.rs` are the integration layer; the init boilerplate is version-sensitive and flagged inline.
 
 ## The stack has moved — two things to know
 
-1. **`esp-wifi` was renamed to `esp-radio`** (now 0.16.0), with a companion scheduler crate `esp-rtos` and an argless `esp_radio::init()`. The **sniffer API is unchanged** across the rename (`set_promiscuous_mode`, `set_receive_cb`, `PromiscuousPkt`) — only the crate name and the init sequence differ.
-2. **Let `esp-generate` pin your versions.** The esp-rs ecosystem moves fast; hand-pinning a Cargo.toml is how you get a project that won't resolve. Generate a coherent skeleton, drop these `src/` files in. Full steps in [`esp32s2-sniffer/README.md`](esp32s2-sniffer/README.md).
+1. **`esp-wifi` was renamed to `esp-radio`** (now **0.18.0**), with a companion scheduler crate `esp-rtos`. The **sniffer API itself is unchanged** across the rename (`set_promiscuous_mode`, `set_receive_cb`, `PromiscuousPkt`) — but the crate name, the module path, the required features, and the whole init sequence all differ. `esp_radio::init()` is now private and `esp-hal-embassy` has been absorbed into `esp-rtos`.
+2. **`sniffer` is its own Cargo feature**, separate from `unstable`, and `esp-generate` won't add it for you. Without it, `interfaces.sniffer` doesn't exist. This and the rest of the version drift are catalogued in [`esp32s2-sniffer/README.md`](esp32s2-sniffer/README.md).
+
+The firmware crate is generated, pinned, and **building** — `Cargo.toml`/`Cargo.lock` are committed, so there's no `esp-generate` step to run.
 
 ## ⚠ Caveats I won't bury
 
-- **Promiscuous mode has a runtime history of being a no-op** on esp-wifi/esp-radio (the `queue_msg_waiting()` blocker — [esp-hal#1603](https://github.com/esp-rs/esp-hal/issues/1603); the [esp32-phantom](https://github.com/gemesa/esp32-phantom) project hit it on plain ESP32). 0.16 ships the `Sniffer` publicly, which implies it's fixed, but **smoke-test that the callback fires before building on it** (steps in the sniffer README).
-- **The devboard's UART GPIOs** on the ESP32-S2 side must match the devboard schematic — the pins in `main.rs` are placeholders to confirm.
+- **Promiscuous mode has a runtime history of being a no-op** on esp-wifi/esp-radio (the `queue_msg_waiting()` blocker — [esp-hal#1603](https://github.com/esp-rs/esp-hal/issues/1603); the [esp32-phantom](https://github.com/gemesa/esp32-phantom) project hit it on plain ESP32). 0.18 ships the `Sniffer` publicly behind the `sniffer` feature, which implies it's fixed, but **smoke-test that the callback fires before building on it** (steps in the sniffer README). Nothing here has been run on hardware yet — the firmware compiles, that's all.
+- **The devboard's UART GPIOs** are **GPIO43 (`TXD0`) → Flipper pin 14** and **GPIO44 (`RXD0`) ← Flipper pin 13** — confirmed against the official pinout, the WROVER datasheet, and Flipper firmware ([details](esp32s2-sniffer/README.md#pinout)). That pair is also the ROM boot console, so the Flipper sees the ESP boot log at reset.
+- **You cannot read `println!` output over the devboard's USB-C.** The ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0 — i.e. the Flipper header pins. `espflash monitor` flashes fine and then shows nothing, which is easy to misread as the promiscuous-mode failure above. Bridge options in the [sniffer README](esp32s2-sniffer/README.md#-espflash-monitor-will-not-show-you-this-on-an-esp32-s2).
 - **Flashing custom firmware overwrites** the devboard's stock Black Magic / Marauder firmware. Restore it anytime with qFlipper.
 
 ## Prior art
@@ -64,6 +72,6 @@ The production-grade version of this exact idea is the **[ESP32 Marauder](https:
 
 - [Video Game Module — flipper.net](https://flipper.net/products/video-game-module-for-flipper-zero) · [docs](https://docs.flipper.net/zero/video-game-module)
 - [Wi-Fi Devboard — flipper.net](https://flipper.net/products/wifi-devboard) · [developer docs](https://developer.flipper.net/flipperzero/doxygen/dev_board.html)
-- [esp-radio 0.16 `wifi` module (Sniffer, PromiscuousPkt)](https://docs.espressif.com/projects/rust/esp-radio/0.16.0/esp32s2/esp_radio/wifi/index.html)
-- [esp-wifi 0.13 `Sniffer` struct](https://docs.espressif.com/projects/rust/esp-wifi/0.13.0/esp32s2/esp_wifi/wifi/struct.Sniffer.html)
+- [esp-radio 0.18 `wifi::sniffer` module (Sniffer, PromiscuousPkt)](https://docs.espressif.com/projects/rust/esp-radio/0.18.0/esp32s2/esp_radio/wifi/sniffer/index.html) · [`wifi` module](https://docs.espressif.com/projects/rust/esp-radio/0.18.0/esp32s2/esp_radio/wifi/index.html)
 - [esp-generate](https://github.com/esp-rs/esp-generate) · [The Rust on ESP Book](https://docs.esp-rs.org/book/)
+- Devboard pinout: [official pinout image](https://cdn.flipper.net/Flipper_Zero_wifi_devboard_pinout_updated.png) · [board schematics](https://docs.flipper.net/zero/development/hardware/devboard-schematics) · [ESP32-S2-WROVER datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-s2-wrover_esp32-s2-wrover-i_datasheet_en.pdf) · [Flipper `furi_hal_resources.c`](https://github.com/flipperdevices/flipperzero-firmware/blob/dev/targets/f7/furi_hal/furi_hal_resources.c)

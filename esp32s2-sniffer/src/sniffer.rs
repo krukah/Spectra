@@ -38,7 +38,7 @@ pub struct Observation {
 pub static FRAMES: Channel<CriticalSectionRawMutex, Observation, 64> = Channel::new();
 
 /// The receive callback. Bare `fn` — no captures allowed, statics only.
-pub fn on_packet(pkt: esp_radio::wifi::PromiscuousPkt<'_>) {
+pub fn on_packet(pkt: esp_radio::wifi::sniffer::PromiscuousPkt<'_>) {
     // `pkt.data` is the raw 802.11 frame; `pkt.rx_cntl` carries signal info.
     if let Some(frame) = dot11::parse_mgmt(pkt.data) {
         let obs = Observation {
@@ -55,7 +55,7 @@ pub fn on_packet(pkt: esp_radio::wifi::PromiscuousPkt<'_>) {
 
 /// Enable promiscuous mode and register the callback on an owned `Sniffer`
 /// (obtained from `esp_radio::wifi::new(...)` -> `interfaces.sniffer`).
-pub fn start(sniffer: &mut esp_radio::wifi::Sniffer) -> Result<(), esp_radio::wifi::WifiError> {
+pub fn start(sniffer: &mut esp_radio::wifi::sniffer::Sniffer<'_>) -> Result<(), esp_radio::wifi::WifiError> {
     sniffer.set_receive_cb(on_packet);
     sniffer.set_promiscuous_mode(true)?;
     Ok(())
