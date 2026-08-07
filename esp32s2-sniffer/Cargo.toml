@@ -66,6 +66,12 @@ smoltcp = { version = "0.13.0", default-features = false, features = [
 critical-section = "1.2.0"
 static_cell      = "2.1.1"
 embassy-sync     = "0.7.2"
+embassy-usb = { version = "0.6.0", default-features = false, features = ["log"] }
+# Supplies the atomic read-modify-write ops (`fetch_add`) that the S2's Xtensa
+# core lacks in hardware. Do NOT enable the `critical-section` feature: the esp
+# stack already builds this with `unsafe-assume-single-core`, and the two are a
+# compile-time conflict.
+portable-atomic = "1.14.0"
 
 
 # For fine tuning these settings, please refer to https://doc.rust-lang.org/cargo/reference/profiles.html

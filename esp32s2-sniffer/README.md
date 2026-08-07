@@ -42,31 +42,50 @@ Confirmed still true: `set_receive_cb` really does take a bare `fn(PromiscuousPk
 
 ## 3. Smoke-test promiscuous mode BEFORE anything else
 
-Promiscuous capture has [a history of silently doing nothing](https://github.com/esp-rs/esp-hal/issues/1603) on this stack. Prove the callback fires first:
+Promiscuous capture has [a history of silently doing nothing](https://github.com/esp-rs/esp-hal/issues/1603) on this stack. The firmware answers this permanently — there is no longer any temporary debug code to add and remember to delete.
 
-1. In `sniffer::on_packet`, temporarily add:
-   ```rust
-   use core::sync::atomic::{AtomicU32, Ordering};
-   static N: AtomicU32 = AtomicU32::new(0);
-   esp_println::println!("pkt {} len={}", N.fetch_add(1, Ordering::Relaxed), pkt.data.len());
-   ```
-2. Flash, then read the output — **but not over the devboard's USB-C**, see below. Sit near any Wi-Fi.
-3. **Counter climbing** → promiscuous works; delete the debug lines and continue.
-   **Stuck at zero** → your version has the runtime blocker; pin a version where it's fixed, or fall back to the ESP32 Marauder firmware. Don't build the UART path until this passes.
+`sniffer.rs` maintains three counters, and the writer task emits them over USB CDC as a `#`-prefixed status line every ~2 seconds of idle:
+
+```
+# up=42s seen=1234 mgmt=56 drop=0 sent=56
+```
+
+Sit near any Wi-Fi and read it:
+
+| reading | meaning |
+|---|---|
+| `seen=0`, not moving | the callback is **never firing** — the known runtime blocker |
+| `seen` climbing, `mgmt=0` | radio path is fine; `dot11::parse_mgmt` rejects everything (parser bug) |
+| `mgmt` and `sent` both climbing | working end to end |
+| `drop` climbing | writer is the bottleneck; the `FRAMES` channel is overflowing |
+
+`seen` is incremented before any parsing precisely so it can distinguish the first two rows — they are indistinguishable from the record stream alone, because both produce zero records.
+
+If `seen` stays at zero, pin a version where the blocker is fixed or fall back to the ESP32 Marauder firmware. Don't build on the capture path until it moves.
+
+### Reading the stream
+
+The board brings up **its own USB CDC-ACM** (`src/usb.rs`), so the short answer is:
+
+```bash
+./scripts/watch-uart.sh          # auto-picks the port
+```
+
+No Flipper, no microSD, no USB-TTL adapter. `scripts/whats-connected.sh` will confirm the port and identify the firmware by its `flips-sniffer` product string.
 
 ### ⚠ `espflash monitor` will not show you this on an ESP32-S2
 
 The ESP32-S2 has no USB-Serial-JTAG peripheral — only USB OTG. `esp-println` knows this: with the default `auto` feature it buckets the S2 under "models that only have UART" and writes straight to the **UART0 TX FIFO**, which on this board is GPIO43/44 — the *Flipper header pins*, not the USB-C port. The ROM bootloader's USB CDC device disappears the moment your app starts, so `cargo run --release` will flash successfully and then monitor silence.
 
-That silence looks exactly like "promiscuous mode is a no-op," which is the one failure this test exists to distinguish. Don't misread it.
+That silence used to look exactly like "promiscuous mode is a no-op," which is the one failure the smoke test exists to distinguish. **This is what `src/usb.rs` was written to fix** — the CDC port is a separate peripheral from `esp-println`'s UART0 fallback, so status lines arrive over USB-C even though `espflash monitor` stays dark.
 
-To actually see the counter, pick one:
+The three ways to read the board, in order of friction:
 
-- **Flipper as the bridge** — seat the devboard, plug USB-C into the *Flipper*, and run `GPIO → USB-UART Bridge` (it defaults to pins 13/14, which is this exact pair). Needs no extra hardware, but the GPIO menu may want a microSD present.
+- **Its own USB CDC** (`./scripts/watch-uart.sh`) — nothing extra required. Use this.
+- **Flipper as the bridge** — seat the devboard, plug USB-C into the *Flipper*, run `GPIO → USB-UART Bridge` (defaults to pins 13/14, this exact pair). The GPIO menu wants a microSD inserted, which is a hard stop if you don't have one.
 - **USB-TTL adapter** on header pins 13/14 + GND, 115200 8N1.
-- **Implement USB CDC** in the firmware via `usb-device` + `usbd-serial` on the S2's OTG peripheral. Most work, but makes the devboard self-sufficient over its own USB-C.
 
-Because `esp-println` and the record stream both land on UART0, keep the debug lines strictly temporary — or the Flipper-side parser will have to tolerate them.
+Note the two paths carry different things by design. UART is protocol-clean — records only — so the Flipper's line parser never sees anything unexpected. USB carries the same records *plus* `#` status lines. If you add `esp_println` debugging, remember it lands on UART0 alongside the record stream, so keep it strictly temporary or the Flipper side will have to tolerate it.
 
 ## 4. Flash & run
 
@@ -91,6 +110,7 @@ This board has no USB-UART bridge chip, so espflash/esptool are talking to the R
 - **`esptool ... --after hard-reset` can hang the USB peripheral outright** — the device disappears from the bus entirely, not even re-enumerating as its application firmware. Recover by unplugging and replugging; a RESET tap alone may not do it.
 - **Entering download mode is physical.** Stock Black Magic firmware presents two CDC ports (`cu.usbmodemblackmagic1` / `...3`) and neither honours the DTR/RTS reset-to-bootloader handshake, so no `--before` strategy can get you there from software. Hold **BOOT**, tap **RESET**, release **BOOT**.
 - **Know the two USB identities.** Application firmware enumerates under its own name; the ROM bootloader is **VID `0x303A` / PID `0x0002`**, product string `ESP32_S2`, and shows up as a plain `/dev/cu.usbmodemNN`. `../scripts/whats-connected.sh` distinguishes them.
+- **`Error while running FlashEnd command … Other (0x1)` is usually cosmetic.** Verified on hardware: `FlashEnd` runs *after* the image data has transferred, so the write has already landed. Two of four flashes in one session failed this way and both images booted fine. **Do not retry** — a second connect in the same BOOT entry hangs at `Connecting…` indefinitely and burns the entry. Just tap RESET and check whether the app comes up; reflash only if it doesn't.
 - **Ignore a lone "Secure Download Mode is enabled" warning.** It shows up as a false positive during a garbled sync. A clean connection reports no such thing — and if SDM were genuinely burned, the board could never be reflashed at all.
 
 To confirm a write landed without trusting the tool's own success message, read back the app partition header:

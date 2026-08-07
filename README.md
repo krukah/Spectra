@@ -28,7 +28,17 @@ The "external chip sniffs Wi-Fi → UART → Flipper displays" architecture only
 │  promiscuous → parse → frame  │  pins 13/14 │  renders each record     │
 └───────────────────────────────┘   + GND     └──────────────────────────┘
         no_std · esp-radio · embassy               furi_hal_serial
+              │
+              │ USB CDC-ACM over the devboard's own USB-C (src/usb.rs)
+              ▼
+      /dev/cu.usbmodem*  — same records, plus '#' status lines
+      host-side debug path; needs no Flipper and no USB-TTL adapter
 ```
+
+Two output paths, deliberately: **UART** is the product channel and stays
+protocol-clean for the Flipper's line parser, while **USB CDC** is the debug
+channel and additionally carries health counters. Without the second one, a
+working sniffer and a dead one are indistinguishable from a laptop.
 
 ## Layout
 
@@ -39,9 +49,10 @@ flips/
 │   ├── .cargo/config.toml #  target + build-std + espflash runner
 │   └── src/
 │       ├── dot11.rs       #  802.11 mgmt-frame parser  (pure core, unit-tested)
-│       ├── protocol.rs    #  UART wire format          (pure core, unit-tested)
-│       ├── sniffer.rs     #  promiscuous callback → static channel
-│       └── main.rs        #  esp-rtos + radio bring-up, UART writer task
+│       ├── protocol.rs    #  wire format + status line (pure core, unit-tested)
+│       ├── sniffer.rs     #  promiscuous callback → static channel + counters
+│       ├── usb.rs         #  USB CDC-ACM on the S2's OTG peripheral
+│       └── main.rs        #  esp-rtos + radio bring-up, writer task
 ├── flipper-app/           # Flipper-side receiver/display — see its README
 └── scripts/
     ├── whats-connected.sh #  name the attached serial port (Flipper vs ESP32)
@@ -61,7 +72,7 @@ The firmware crate is generated, pinned, and **building** — `Cargo.toml`/`Carg
 
 - **Promiscuous mode has a runtime history of being a no-op** on esp-wifi/esp-radio (the `queue_msg_waiting()` blocker — [esp-hal#1603](https://github.com/esp-rs/esp-hal/issues/1603); the [esp32-phantom](https://github.com/gemesa/esp32-phantom) project hit it on plain ESP32). 0.18 ships the `Sniffer` publicly behind the `sniffer` feature, which implies it's fixed, but **smoke-test that the callback fires before building on it** (steps in the sniffer README). Nothing here has been run on hardware yet — the firmware compiles, that's all.
 - **The devboard's UART GPIOs** are **GPIO43 (`TXD0`) → Flipper pin 14** and **GPIO44 (`RXD0`) ← Flipper pin 13** — confirmed against the official pinout, the WROVER datasheet, and Flipper firmware ([details](esp32s2-sniffer/README.md#pinout)). That pair is also the ROM boot console, so the Flipper sees the ESP boot log at reset.
-- **You cannot read `println!` output over the devboard's USB-C.** The ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0 — i.e. the Flipper header pins. `espflash monitor` flashes fine and then shows nothing, which is easy to misread as the promiscuous-mode failure above. Bridge options in the [sniffer README](esp32s2-sniffer/README.md#-espflash-monitor-will-not-show-you-this-on-an-esp32-s2).
+- **`espflash monitor` still shows nothing over the devboard's USB-C** — the ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0, i.e. the Flipper header pins. The firmware works around this by bringing up **its own USB CDC-ACM** (`src/usb.rs`) on the S2's OTG peripheral, so the board enumerates as a plain `/dev/cu.usbmodem*` and streams records and diagnostics over the cable that's already plugged in. `espflash monitor` remains silent regardless; use `./scripts/watch-uart.sh` instead.
 - **Flashing custom firmware overwrites** the devboard's stock Black Magic / Marauder firmware. Restore it anytime with qFlipper.
 
 ## Prior art

@@ -25,6 +25,10 @@ use crate::dot11::{MgmtFrame, MgmtSubtype};
 /// + newline. 128 bytes leaves comfortable headroom.
 pub const MAX_RECORD_LEN: usize = 128;
 
+/// Upper bound for one status line: five `u32` (10 digits each) plus labels and
+/// separators. 96 bytes is comfortable.
+pub const MAX_STATUS_LEN: usize = 96;
+
 struct ByteWriter<'a> {
     buf: &'a mut [u8],
     pos: usize,
@@ -71,6 +75,33 @@ pub fn format_record(buf: &mut [u8], frame: &MgmtFrame, rssi: i32) -> Option<usi
     Some(w.pos)
 }
 
+/// Format a diagnostic status line.
+///
+/// Leads with `#` so it reads as a comment: a record parser can skip these
+/// without special-casing, and they can never be mistaken for an observation.
+/// Sent over USB only — putting them on the UART would corrupt the Flipper's
+/// line parser.
+///
+/// Reading it: `seen` at zero means the promiscuous callback is not firing at
+/// all. `seen` climbing with `mgmt` at zero means the radio works and the parser
+/// is rejecting everything. `drop` climbing means the writer is the bottleneck.
+pub fn format_status(
+    buf: &mut [u8],
+    up_secs: u32,
+    seen: u32,
+    mgmt: u32,
+    dropped: u32,
+    sent: u32,
+) -> Option<usize> {
+    let mut w = ByteWriter { buf, pos: 0 };
+    writeln!(
+        w,
+        "# up={up_secs}s seen={seen} mgmt={mgmt} drop={dropped} sent={sent}"
+    )
+    .ok()?;
+    Some(w.pos)
+}
+
 fn write_mac(w: &mut ByteWriter, mac: &[u8; 6]) -> fmt::Result {
     for (i, b) in mac.iter().enumerate() {
         if i > 0 {
@@ -114,6 +145,21 @@ mod tests {
             &buf[..n],
             b"B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tTest\n"
         );
+    }
+
+    #[test]
+    fn formats_status_line() {
+        let mut buf = [0u8; MAX_STATUS_LEN];
+        let n = format_status(&mut buf, 42, 1234, 56, 0, 56).unwrap();
+        assert_eq!(&buf[..n], b"# up=42s seen=1234 mgmt=56 drop=0 sent=56\n");
+    }
+
+    #[test]
+    fn status_line_fits_worst_case() {
+        // Every counter saturated must still fit MAX_STATUS_LEN.
+        let mut buf = [0u8; MAX_STATUS_LEN];
+        let m = u32::MAX;
+        assert!(format_status(&mut buf, m, m, m, m, m).is_some());
     }
 
     #[test]
