@@ -54,10 +54,25 @@ flips/
 │       ├── usb.rs         #  USB CDC-ACM on the S2's OTG peripheral
 │       └── main.rs        #  esp-rtos + radio bring-up, writer task
 ├── flipper-app/           # Flipper-side receiver/display — see its README
+├── sdr/                   # host-side SDR receiver (Rust, std) — see its README
+│   └── src/
+│       ├── source.rs      #  IqSource trait: SoapySDR, file, synthetic generator
+│       ├── dsp.rs         #  window + FFT + magnitude   (unit-tested)
+│       ├── adsb/          #  aircraft decoder: PPM demod, Mode S CRC, frames
+│       ├── waterfall.rs   #  terminal spectrum display
+│       └── record.rs      #  same tab-separated record format as protocol.rs
 └── scripts/
     ├── whats-connected.sh #  name the attached serial port (Flipper vs ESP32)
+    ├── watch-uart.sh      #  read the record stream from whichever port is live
     └── test-core.sh       #  run dot11/protocol tests on the host, no espup
 ```
+
+`sdr/` is a different point on the same spectrum-listening problem. The ESP32's
+radio does all the signal processing in hardware and hands over parsed bytes; an
+SDR hands you raw complex samples and you own everything from the antenna up.
+The record format and the counter discipline are shared deliberately, so the
+same shell pipelines work against both. It builds and tests with no hardware —
+a signal generator synthesises real ADS-B frames and the decoder recovers them.
 
 `dot11.rs` and `protocol.rs` are dependency-free and carry host-runnable tests — they're the durable core. `sniffer.rs`/`main.rs` are the integration layer; the init boilerplate is version-sensitive and flagged inline.
 
