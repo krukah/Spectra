@@ -15,3 +15,7 @@
 *~
 .idea/
 .vscode/
+
+# IEEE OUI registry — third-party data, fetched with dashboard/scripts/fetch-oui.sh
+oui.csv
+oui.txt

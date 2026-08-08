@@ -53,6 +53,13 @@ flips/
 │       ├── sniffer.rs     #  promiscuous callback → static channel + counters
 │       ├── usb.rs         #  USB CDC-ACM on the S2's OTG peripheral
 │       └── main.rs        #  esp-rtos + radio bring-up, writer task
+├── dashboard/             # host-side live TUI (Rust, std) — see its README
+│   └── src/
+│       ├── record.rs      #  parse one record line     (pure, total, tested)
+│       ├── state.rs       #  aggregate networks/clients (pure, time injected)
+│       ├── oui.rs         #  MAC prefix → vendor, randomized-MAC detection
+│       ├── source.rs      #  serial / stdin / capture replay
+│       └── ui.rs          #  ratatui rendering
 ├── flipper-app/           # Flipper-side receiver/display — see its README
 └── scripts/
     ├── whats-connected.sh #  name the attached serial port (Flipper vs ESP32)

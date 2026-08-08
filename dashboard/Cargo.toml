@@ -1,0 +1,19 @@
+[package]
+name = "flips-dash"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Live terminal dashboard for the flips Wi-Fi record stream"
+
+[[bin]]
+name = "flips-dash"
+path = "src/main.rs"
+
+[dependencies]
+# ratatui re-exports crossterm as `ratatui::crossterm`, so depending on both
+# separately risks two incompatible crossterm versions in one binary. One
+# dependency, no skew.
+ratatui = "0.30"
+
+[profile.release]
+opt-level = 2
