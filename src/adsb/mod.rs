@@ -15,6 +15,7 @@
 //! - **A 24-bit CRC** that is strong enough to make false positives rare, so
 //!   you can be aggressive about candidate detection and let the CRC arbitrate.
 
+pub mod cpr;
 pub mod demod;
 
 /// 1090 MHz. Every ADS-B transmitter in the world is here.
@@ -97,6 +98,9 @@ pub struct Frame {
     pub callsign: Option<String>,
     /// Barometric altitude in feet, for airborne position TC 9..=18.
     pub altitude_ft: Option<i32>,
+    /// Raw compact position, for airborne position TC 9..=18. Needs an
+    /// even/odd pair to become a coordinate — see [`cpr::Tracker`].
+    pub cpr: Option<cpr::Cpr>,
 }
 
 impl Frame {
@@ -118,6 +122,7 @@ impl Frame {
             tc: None,
             callsign: None,
             altitude_ft: None,
+            cpr: None,
         };
 
         // DF17 (and DF18) put the address in the clear at bytes 1..4. Other
@@ -133,7 +138,10 @@ impl Frame {
 
             match tc {
                 1..=4 => frame.callsign = decode_callsign(me),
-                9..=18 => frame.altitude_ft = decode_altitude(me),
+                9..=18 => {
+                    frame.altitude_ft = decode_altitude(me);
+                    frame.cpr = cpr::Cpr::from_me(me);
+                }
                 _ => {}
             }
         }
@@ -208,16 +216,25 @@ pub fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
 
-/// Two real, CRC-valid ADS-B frames, used to drive the synthetic source and as
-/// decoder test vectors.
+/// Real, CRC-valid ADS-B frames, used to drive the synthetic source and as
+/// decoder test vectors. All are widely published examples.
 ///
-/// Both are widely published examples: an identification message from KLM1023
-/// and an airborne position at 38,000 ft.
+/// 1. Identification from KLM1023.
+/// 2. Airborne position at 38,000 ft, **even** CPR format.
+/// 3. The matching **odd** frame from the same aircraft.
+///
+/// The last two are a matched pair on purpose: with both present the synthetic
+/// source exercises the full CPR path and resolves an actual coordinate, rather
+/// than stopping at "position message received".
 pub fn demo_messages() -> Vec<Vec<u8>> {
-    ["8D4840D6202CC371C32CE0576098", "8D40621D58C382D690C8AC2863A7"]
-        .iter()
-        .filter_map(|s| from_hex(s))
-        .collect()
+    [
+        "8D4840D6202CC371C32CE0576098",
+        "8D40621D58C382D690C8AC2863A7",
+        "8D40621D58C386435CC412692AD6",
+    ]
+    .iter()
+    .filter_map(|s| from_hex(s))
+    .collect()
 }
 
 #[cfg(test)]

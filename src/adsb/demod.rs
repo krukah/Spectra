@@ -225,9 +225,13 @@ mod tests {
     #[test]
     fn survives_moderate_noise() {
         let frames = round_trip(0.15, 7);
-        assert_eq!(frames.len(), 2, "expected both frames through 0.15 noise");
+        assert_eq!(frames.len(), 3, "expected all frames through 0.15 noise");
         assert_eq!(frames[0].callsign.as_deref(), Some("KLM1023"));
         assert_eq!(frames[1].altitude_ft, Some(38000));
+        // The matched pair must survive as a pair, or CPR has nothing to work
+        // with downstream.
+        assert_eq!(frames[1].cpr.map(|c| c.odd), Some(false));
+        assert_eq!(frames[2].cpr.map(|c| c.odd), Some(true));
     }
 
     #[test]

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
 
-use flips_sdr::adsb::{self, demod::Demod, Frame};
+use flips_sdr::adsb::{self, cpr::Tracker, demod::Demod, Frame};
 use flips_sdr::dsp::Spectrum;
 use flips_sdr::record;
 use flips_sdr::source::{FileSource, IqSource, SyntheticSource};
@@ -184,11 +184,19 @@ fn cmd_decode(args: &[String]) -> Result<()> {
     if args.is_empty() {
         bail!("decode needs at least one hex message");
     }
+    // A tracker spans the whole argument list, so passing a matched even/odd
+    // pair on one command line resolves an actual coordinate:
+    //   flips-sdr decode 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
+    let mut tracker = Tracker::new();
     let mut ok = 0;
     for hex in args {
         match adsb::from_hex(hex).and_then(|b| Frame::parse(&b)) {
             Some(f) => {
-                println!("{}", record::format_frame(&f));
+                let pos = f
+                    .icao
+                    .zip(f.cpr)
+                    .and_then(|(icao, c)| tracker.update(icao, c));
+                println!("{}", record::format_frame(&f, pos));
                 ok += 1;
             }
             None => println!("# rejected (bad hex, length, or CRC): {hex}"),
@@ -208,6 +216,7 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
     );
 
     let mut demod = Demod::new();
+    let mut tracker = Tracker::new();
     let mut buf = vec![Iq::default(); 65_536];
     let mut frames = Vec::new();
 
@@ -223,7 +232,11 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
         frames.clear();
         demod.push(&buf[..n], &mut frames);
         for f in &frames {
-            println!("{}", record::format_frame(f));
+            let pos = f
+                .icao
+                .zip(f.cpr)
+                .and_then(|(icao, c)| tracker.update(icao, c));
+            println!("{}", record::format_frame(f, pos));
         }
 
         // Same cadence and rationale as the firmware: emit counters on a timer,
@@ -238,7 +251,8 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
                     s.samples,
                     s.candidates,
                     s.frames,
-                    s.crc_rejects
+                    s.crc_rejects,
+                    tracker.len(),
                 )
             );
             std::io::stdout().flush().ok();
@@ -252,7 +266,11 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
     frames.clear();
     demod.finish(&mut frames);
     for f in &frames {
-        println!("{}", record::format_frame(f));
+        let pos = f
+            .icao
+            .zip(f.cpr)
+            .and_then(|(icao, c)| tracker.update(icao, c));
+        println!("{}", record::format_frame(f, pos));
     }
 
     let s = demod.stats;
@@ -263,7 +281,8 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
             s.samples,
             s.candidates,
             s.frames,
-            s.crc_rejects
+            s.crc_rejects,
+            tracker.len(),
         )
     );
     Ok(())

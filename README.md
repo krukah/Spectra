@@ -43,9 +43,14 @@ cargo build --release
 
 # Decode Mode S messages from hex — pure Layer 4, instant
 ./target/release/flips-sdr decode 8D4840D6202CC371C32CE0576098
-# A  4840D6  17  4   KLM1023  -
+# A  4840D6  17  4  KLM1023  -  -  -
 
-# Full chain: synthesise RF, demodulate, decode
+# A matched even/odd pair resolves an actual coordinate
+./target/release/flips-sdr decode 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
+# A  40621D  17  11  -  38000  -         -
+# A  40621D  17  11  -  38000  52.26578  3.93891
+
+# Full chain: synthesise RF, demodulate, decode, resolve position
 ./target/release/flips-sdr adsb --seconds 3
 
 # See the spectrum
@@ -57,11 +62,16 @@ cargo build --release
 Same shape as the firmware's `protocol.rs`, so the same shell pipelines work:
 
 ```
-A   <ICAO>   <DF>  <TC>  <CALLSIGN>  <ALT_FT>
-A   4840D6   17    4     KLM1023     -
-A   40621D   17    11    -           38000
-# up=3s samples=625737728 cand=2234778 frames=744926 crcrej=1489852
+A   <ICAO>   <DF>  <TC>  <CALLSIGN>  <ALT_FT>  <LAT>     <LON>
+A   4840D6   17    4     KLM1023     -         -         -
+A   40621D   17    11    -           38000     -         -
+A   40621D   17    11    -           38000     52.26578  3.93891
+# up=3s samples=625737728 cand=2234778 frames=744926 crcrej=1489852 aircraft=1
 ```
+
+Note the two position records: the first has altitude but no coordinate, because
+a single CPR message is not decodable on its own. The second completes the
+even/odd pair and resolves.
 
 Reading the status line, in the same spirit as the firmware's counters:
 
@@ -103,14 +113,27 @@ It has the best payoff-to-difficulty ratio of any real signal:
 - DF17/18 ICAO address extraction
 - TC 1–4 flight identification (callsign)
 - TC 9–18 barometric altitude (Q-bit encoding)
+- **CPR position decoding** — global (matched even/odd pair) and local (single message against a nearby reference), with per-aircraft tracking
 - Streaming demodulation that carries across block boundaries
 - FFT waterfall with per-row autoscaling and peak-hold reduction
 
+### A note on CPR
+
+A full-precision coordinate does not fit in the available bits, so ADS-B sends only the *fraction* of a grid zone, alternating between a 60-zone grid ("even") and a 59-zone grid ("odd"). Neither decodes alone; one of each pins the zone down, because the two grids only align the same way once over the globe.
+
+Consequences worth knowing:
+
+- **The first position message from an aircraft never yields a coordinate.** You need its opposite format too. That is why the example above shows a position record with `-` for lat/lon.
+- **The fix belongs to the more recent of the pair.** Decoding the canonical example with the even frame newer gives 52.25720, 3.91937; with the odd newer, 52.26578, 3.93891 — about 1.6 km apart, because the aircraft moved between transmissions. Both are correct; they are different instants.
+- **`decode_local` will lie to you** if the reference position is more than ~180 NM away. It returns a confidently wrong coordinate rather than an error, so it is only used once a global fix has anchored the aircraft.
+
 ## Next steps
 
-**CPR position decoding** is the obvious gap — you get altitude but not latitude/longitude. Airborne position messages carry compact position reporting, which needs a matched even/odd frame pair (or a known reference) to resolve. Well-defined algorithm, moderate fiddliness, and it's what turns records into a map.
-
 **Gillham altitude** (Q-bit = 0) for aircraft above 50,000 ft. Rare, legacy encoding.
+
+**Surface position** (TC 5–8) uses CPR with different zone sizes.
+
+**Velocity** (TC 19) gives ground speed, track and vertical rate — straightforward field extraction, no new machinery.
 
 **Other signals**, roughly by difficulty:
 
