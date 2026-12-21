@@ -1,0 +1,16 @@
+# Rust / Cargo build output
+/target
+**/target
+
+# IQ captures are large binary blobs — keep them out of git.
+# `rtl_sdr -f 1090000000 -s 2000000 capture.iq` will happily produce gigabytes.
+*.iq
+*.cf32
+*.cu8
+
+# Editor / OS junk
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
