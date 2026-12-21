@@ -59,9 +59,7 @@ impl Waterfall {
             let t = ((peak - self.floor) / span).clamp(0.0, 1.0);
             if self.color {
                 let idx = PALETTE[Self::index((t * Self::real(PALETTE.len() - 1)).round())];
-                out.push_str("\x1b[38;5;");
-                out.push_str(&idx.to_string());
-                out.push_str("m\u{2588}");
+                out.push_str(&format!("\x1b[38;5;{idx}m\u{2588}"));
             } else {
                 const RAMP: &[u8] = b" .:-=+*#%@";
                 let c = RAMP[Self::index((t * Self::real(RAMP.len() - 1)).round())];

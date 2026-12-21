@@ -160,6 +160,6 @@ impl Frame {
         }
         // Drop the Q bit and rejoin the two halves.
         let n = ((alt12 >> 5) << 4) | (alt12 & 0x0F);
-        Some(i32::try_from(n).ok()? * 25 - 1000)
+        Some(n as i32 * 25 - 1000)
     }
 }

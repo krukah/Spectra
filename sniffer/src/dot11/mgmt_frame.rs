@@ -93,7 +93,7 @@ impl MgmtFrame {
                 Self::EID_SSID => {
                     let n = core::cmp::min(len, Self::MAX_SSID_LEN);
                     self.ssid[..n].copy_from_slice(&body[..n]);
-                    self.ssid_len = u8::try_from(n).unwrap_or(u8::MAX);
+                    self.ssid_len = n as u8;
                 }
                 Self::EID_DS_PARAMS => {
                     if let Some(&ch) = body.first() {

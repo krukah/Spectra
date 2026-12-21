@@ -74,7 +74,7 @@ impl Writer {
 
     async fn report(&mut self) {
         self.last_status = Instant::now();
-        let up_secs = u32::try_from(self.started.elapsed().as_secs()).unwrap_or(u32::MAX);
+        let up_secs = self.started.elapsed().as_secs() as u32;
         if let Some(n) = Capture::status(up_secs, self.sent).write(&mut self.status) {
             self.usb_up = self.usb.try_write(&self.status[..n]).await;
             self.last_probe = Instant::now();

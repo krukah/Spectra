@@ -33,8 +33,8 @@ impl Cpr {
         let bits = me.iter().take(7).fold(0u64, |acc, &b| (acc << 8) | u64::from(b));
         Some(Self {
             odd: (bits >> 34) & 1 == 1,
-            lat: u32::try_from((bits >> 17) & 0x1_FFFF).ok()?,
-            lon: u32::try_from(bits & 0x1_FFFF).ok()?,
+            lat: ((bits >> 17) & 0x1_FFFF) as u32,
+            lon: (bits & 0x1_FFFF) as u32,
         })
     }
 

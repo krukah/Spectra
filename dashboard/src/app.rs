@@ -41,7 +41,7 @@ impl App {
     }
 
     fn tick(&mut self) {
-        self.now_ms = u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        self.now_ms = self.started.elapsed().as_millis() as u64;
     }
 
     /// The TUI loop. A finished replay leaves the screen up so the result stays readable.
