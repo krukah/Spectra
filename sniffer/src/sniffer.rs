@@ -94,9 +94,7 @@ pub fn on_packet(pkt: esp_radio::wifi::sniffer::PromiscuousPkt<'_>) {
 
 /// Enable promiscuous mode and register the callback on an owned `Sniffer`
 /// (obtained from `esp_radio::wifi::new(...)` -> `interfaces.sniffer`).
-pub fn start(
-    sniffer: &mut esp_radio::wifi::sniffer::Sniffer<'_>,
-) -> Result<(), esp_radio::wifi::WifiError> {
+pub fn start(sniffer: &mut esp_radio::wifi::sniffer::Sniffer<'_>) -> Result<(), esp_radio::wifi::WifiError> {
     sniffer.set_receive_cb(on_packet);
     sniffer.set_promiscuous_mode(true)?;
     Ok(())

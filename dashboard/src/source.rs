@@ -101,10 +101,7 @@ pub fn spawn(input: Input, baud: u32) -> std::io::Result<Receiver<String>> {
                 // abort the whole reader on the first bad byte.
                 for line in BufReader::new(file).split(b'\n') {
                     let Ok(bytes) = line else { break };
-                    if tx
-                        .send(String::from_utf8_lossy(&bytes).into_owned())
-                        .is_err()
-                    {
+                    if tx.send(String::from_utf8_lossy(&bytes).into_owned()).is_err() {
                         break; // UI gone
                     }
                 }
@@ -114,10 +111,7 @@ pub fn spawn(input: Input, baud: u32) -> std::io::Result<Receiver<String>> {
             thread::spawn(move || {
                 for line in BufReader::new(std::io::stdin()).split(b'\n') {
                     let Ok(bytes) = line else { break };
-                    if tx
-                        .send(String::from_utf8_lossy(&bytes).into_owned())
-                        .is_err()
-                    {
+                    if tx.send(String::from_utf8_lossy(&bytes).into_owned()).is_err() {
                         break;
                     }
                 }
@@ -128,10 +122,7 @@ pub fn spawn(input: Input, baud: u32) -> std::io::Result<Receiver<String>> {
             thread::spawn(move || {
                 for line in BufReader::new(file).split(b'\n') {
                     let Ok(bytes) = line else { break };
-                    if tx
-                        .send(String::from_utf8_lossy(&bytes).into_owned())
-                        .is_err()
-                    {
+                    if tx.send(String::from_utf8_lossy(&bytes).into_owned()).is_err() {
                         break;
                     }
                     if !line_delay.is_zero() {
@@ -181,8 +172,7 @@ mod tests {
         let mut path = std::env::temp_dir();
         path.push("dashboard_utf8_test.tsv");
         let mut f = File::create(&path).unwrap();
-        f.write_all(&[0xFF, 0xFE, b'j', b'u', b'n', b'k', b'\n'])
-            .unwrap();
+        f.write_all(&[0xFF, 0xFE, b'j', b'u', b'n', b'k', b'\n']).unwrap();
         f.write_all(b"B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tA\n")
             .unwrap();
         drop(f);
@@ -204,13 +194,15 @@ mod tests {
 
     #[test]
     fn missing_file_is_an_error_not_a_panic() {
-        assert!(spawn(
-            Input::Replay {
-                path: "/nonexistent/nope.tsv".into(),
-                line_delay: Duration::ZERO
-            },
-            115_200
-        )
-        .is_err());
+        assert!(
+            spawn(
+                Input::Replay {
+                    path: "/nonexistent/nope.tsv".into(),
+                    line_delay: Duration::ZERO
+                },
+                115_200
+            )
+            .is_err()
+        );
     }
 }

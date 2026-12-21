@@ -12,12 +12,10 @@
 //! antenna, or nothing flying overhead — and only separate counts for
 //! *candidates seen* versus *frames validated* can tell them apart.
 
-use crate::source::Rng;
 use crate::Iq;
+use crate::source::Rng;
 
-use super::{
-    bits_for_df, Frame, LONG_BITS, PREAMBLE_HIGH, PREAMBLE_LOW, PREAMBLE_SAMPLES, SAMPLES_PER_US,
-};
+use super::{Frame, LONG_BITS, PREAMBLE_HIGH, PREAMBLE_LOW, PREAMBLE_SAMPLES, SAMPLES_PER_US, bits_for_df};
 
 /// How much brighter the preamble's four pulses must be than the six gaps
 /// between them before a position is worth attempting to decode.
@@ -163,10 +161,7 @@ fn preamble_matches(m: &[f32]) -> bool {
 /// discards phase, so a constant phase is as representative as any other.
 pub fn modulate(msg: &[u8], out: &mut Vec<Iq>, rng: &mut Rng, noise: f32) {
     let push = |level: f32, out: &mut Vec<Iq>, rng: &mut Rng| {
-        out.push(Iq::new(
-            level + rng.bipolar() * noise,
-            rng.bipolar() * noise,
-        ));
+        out.push(Iq::new(level + rng.bipolar() * noise, rng.bipolar() * noise));
     };
 
     for s in 0..PREAMBLE_SAMPLES {
@@ -237,25 +232,16 @@ mod tests {
     #[test]
     fn pure_noise_yields_no_frames() {
         let mut rng = Rng::new(99);
-        let samples: Vec<Iq> = (0..200_000)
-            .map(|_| Iq::new(rng.bipolar(), rng.bipolar()))
-            .collect();
+        let samples: Vec<Iq> = (0..200_000).map(|_| Iq::new(rng.bipolar(), rng.bipolar())).collect();
 
         let mut demod = Demod::new();
         let mut frames = Vec::new();
         demod.push(&samples, &mut frames);
         demod.finish(&mut frames);
 
-        assert!(
-            frames.is_empty(),
-            "CRC let {} noise frames through",
-            frames.len()
-        );
+        assert!(frames.is_empty(), "CRC let {} noise frames through", frames.len());
         // The pre-filter is expected to fire on noise; the CRC is what stops it.
-        assert!(
-            demod.stats.candidates > 0,
-            "test is not exercising the CRC path"
-        );
+        assert!(demod.stats.candidates > 0, "test is not exercising the CRC path");
         assert_eq!(demod.stats.frames, 0);
     }
 
@@ -273,10 +259,7 @@ mod tests {
 
         assert_eq!(demod.stats.samples, samples.len() as u64);
         assert_eq!(demod.stats.frames, 1);
-        assert_eq!(
-            demod.stats.candidates,
-            demod.stats.frames + demod.stats.crc_rejects
-        );
+        assert_eq!(demod.stats.candidates, demod.stats.frames + demod.stats.crc_rejects);
     }
 
     #[test]

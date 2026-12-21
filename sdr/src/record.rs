@@ -25,16 +25,10 @@ use crate::adsb::Frame;
 /// One aircraft observation. `pos` is the resolved coordinate, if the CPR
 /// tracker was able to produce one from this frame.
 pub fn format_frame(f: &Frame, pos: Option<(f64, f64)>) -> String {
-    let icao = f
-        .icao
-        .map(|v| format!("{v:06X}"))
-        .unwrap_or_else(|| "-".into());
+    let icao = f.icao.map(|v| format!("{v:06X}")).unwrap_or_else(|| "-".into());
     let tc = f.tc.map(|v| v.to_string()).unwrap_or_else(|| "-".into());
     let callsign = f.callsign.clone().unwrap_or_else(|| "-".into());
-    let alt = f
-        .altitude_ft
-        .map(|v| v.to_string())
-        .unwrap_or_else(|| "-".into());
+    let alt = f.altitude_ft.map(|v| v.to_string()).unwrap_or_else(|| "-".into());
     let (lat, lon) = match pos {
         Some((la, lo)) => (format!("{la:.5}"), format!("{lo:.5}")),
         None => ("-".into(), "-".into()),
@@ -70,11 +64,7 @@ pub fn format_status(
 
 /// Header describing the run, emitted once at startup.
 pub fn format_header(source: &str, sample_rate: f64, center_freq: f64) -> String {
-    format!(
-        "# source={source} rate={:.3}Msps center={:.3}MHz",
-        sample_rate / 1e6,
-        center_freq / 1e6
-    )
+    format!("# source={source} rate={:.3}Msps center={:.3}MHz", sample_rate / 1e6, center_freq / 1e6)
 }
 
 #[cfg(test)]
@@ -97,10 +87,7 @@ mod tests {
     #[test]
     fn position_record_with_a_fix() {
         let f = Frame::parse(&demo_messages()[1]).unwrap();
-        assert_eq!(
-            format_frame(&f, Some((52.2572, 3.91937))),
-            "A\t40621D\t17\t11\t-\t38000\t52.25720\t3.91937"
-        );
+        assert_eq!(format_frame(&f, Some((52.2572, 3.91937))), "A\t40621D\t17\t11\t-\t38000\t52.25720\t3.91937");
     }
 
     /// Records must stay parseable by `cut -f`, so the field count is fixed

@@ -8,14 +8,14 @@
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 
-use sdr::adsb::{self, cpr::Tracker, demod::Demod, Frame};
+use sdr::Iq;
+use sdr::adsb::{self, Frame, cpr::Tracker, demod::Demod};
 use sdr::dsp::Spectrum;
 use sdr::record;
 use sdr::source::{FileSource, IqSource, SyntheticSource};
 use sdr::waterfall::Waterfall;
-use sdr::Iq;
 
 const USAGE: &str = "\
 sdr — SDR receiver: IQ sources, FFT waterfall, ADS-B decoding
@@ -94,10 +94,8 @@ fn parse_opts(args: &[String]) -> Result<Opts> {
     let mut o = Opts::default();
     let mut i = 0;
     while i < args.len() {
-        let need = |i: usize| -> Result<&String> {
-            args.get(i + 1)
-                .with_context(|| format!("{} needs a value", args[i]))
-        };
+        let need =
+            |i: usize| -> Result<&String> { args.get(i + 1).with_context(|| format!("{} needs a value", args[i])) };
         match args[i].as_str() {
             "--source" => {
                 o.source = need(i)?.clone();
@@ -150,22 +148,13 @@ fn open_source(o: &Opts) -> Result<Box<dyn IqSource>> {
         "synthetic" => Ok(Box::new(SyntheticSource::demo())),
         "file" => {
             let path = arg.context("file source needs a path: --source file:PATH")?;
-            Ok(Box::new(FileSource::open(
-                path,
-                o.rate * 1e6,
-                o.freq * 1e6,
-            )?))
+            Ok(Box::new(FileSource::open(path, o.rate * 1e6, o.freq * 1e6)?))
         }
         "soapy" => {
             #[cfg(feature = "soapy")]
             {
                 let args = arg.unwrap_or("driver=rtlsdr");
-                Ok(Box::new(sdr::source::SoapySource::open(
-                    args,
-                    o.rate * 1e6,
-                    o.freq * 1e6,
-                    o.gain,
-                )?))
+                Ok(Box::new(sdr::source::SoapySource::open(args, o.rate * 1e6, o.freq * 1e6, o.gain)?))
             }
             #[cfg(not(feature = "soapy"))]
             {
@@ -196,10 +185,7 @@ fn cmd_decode(args: &[String]) -> Result<()> {
     for hex in args {
         match adsb::from_hex(hex).and_then(|b| Frame::parse(&b)) {
             Some(f) => {
-                let pos = f
-                    .icao
-                    .zip(f.cpr)
-                    .and_then(|(icao, c)| tracker.update(icao, c));
+                let pos = f.icao.zip(f.cpr).and_then(|(icao, c)| tracker.update(icao, c));
                 println!("{}", record::format_frame(&f, pos));
                 ok += 1;
             }
@@ -214,10 +200,7 @@ fn cmd_decode(args: &[String]) -> Result<()> {
 
 fn cmd_adsb(o: &Opts) -> Result<()> {
     let mut src = open_source(o)?;
-    println!(
-        "{}",
-        record::format_header(&src.describe(), src.sample_rate(), src.center_freq())
-    );
+    println!("{}", record::format_header(&src.describe(), src.sample_rate(), src.center_freq()));
 
     let mut demod = Demod::new();
     let mut tracker = Tracker::new();
@@ -236,10 +219,7 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
         frames.clear();
         demod.push(&buf[..n], &mut frames);
         for f in &frames {
-            let pos = f
-                .icao
-                .zip(f.cpr)
-                .and_then(|(icao, c)| tracker.update(icao, c));
+            let pos = f.icao.zip(f.cpr).and_then(|(icao, c)| tracker.update(icao, c));
             println!("{}", record::format_frame(f, pos));
         }
 
@@ -270,10 +250,7 @@ fn cmd_adsb(o: &Opts) -> Result<()> {
     frames.clear();
     demod.finish(&mut frames);
     for f in &frames {
-        let pos = f
-            .icao
-            .zip(f.cpr)
-            .and_then(|(icao, c)| tracker.update(icao, c));
+        let pos = f.icao.zip(f.cpr).and_then(|(icao, c)| tracker.update(icao, c));
         println!("{}", record::format_frame(f, pos));
     }
 
@@ -338,13 +315,6 @@ fn cmd_info() -> Result<()> {
     );
     println!("adsb center:   {:.3} MHz", adsb::CENTER_FREQ / 1e6);
     println!("adsb rate:     {:.3} Msps", adsb::SAMPLE_RATE / 1e6);
-    println!(
-        "sources:       synthetic, file:PATH{}",
-        if cfg!(feature = "soapy") {
-            ", soapy[:ARGS]"
-        } else {
-            ""
-        }
-    );
+    println!("sources:       synthetic, file:PATH{}", if cfg!(feature = "soapy") { ", soapy[:ARGS]" } else { "" });
     Ok(())
 }

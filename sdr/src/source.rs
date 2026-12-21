@@ -56,8 +56,7 @@ pub struct FileSource {
 impl FileSource {
     pub fn open(path: impl AsRef<Path>, sample_rate: f64, center_freq: f64) -> Result<Self> {
         let path = path.as_ref();
-        let file =
-            File::open(path).with_context(|| format!("opening IQ capture {}", path.display()))?;
+        let file = File::open(path).with_context(|| format!("opening IQ capture {}", path.display()))?;
         Ok(Self {
             reader: BufReader::new(file),
             sample_rate,
@@ -82,10 +81,7 @@ impl IqSource for FileSource {
         }
         let pairs = filled / 2;
         for (slot, iq) in buf.iter_mut().zip(self.raw[..filled].chunks_exact(2)) {
-            *slot = Iq::new(
-                (iq[0] as f32 - 127.5) / 127.5,
-                (iq[1] as f32 - 127.5) / 127.5,
-            );
+            *slot = Iq::new((iq[0] as f32 - 127.5) / 127.5, (iq[1] as f32 - 127.5) / 127.5);
         }
         Ok(pairs)
     }
@@ -220,8 +216,7 @@ impl SoapySource {
     pub fn open(args: &str, sample_rate: f64, center_freq: f64, gain: f64) -> Result<Self> {
         use soapysdr::Direction::Rx;
 
-        let dev = soapysdr::Device::new(args)
-            .with_context(|| format!("opening SoapySDR device {args:?}"))?;
+        let dev = soapysdr::Device::new(args).with_context(|| format!("opening SoapySDR device {args:?}"))?;
         dev.set_sample_rate(Rx, 0, sample_rate)?;
         dev.set_frequency(Rx, 0, center_freq, ())?;
         dev.set_gain(Rx, 0, gain)?;

@@ -85,20 +85,9 @@ pub fn format_record(buf: &mut [u8], frame: &MgmtFrame, rssi: i32) -> Option<usi
 /// Reading it: `seen` at zero means the promiscuous callback is not firing at
 /// all. `seen` climbing with `mgmt` at zero means the radio works and the parser
 /// is rejecting everything. `drop` climbing means the writer is the bottleneck.
-pub fn format_status(
-    buf: &mut [u8],
-    up_secs: u32,
-    seen: u32,
-    mgmt: u32,
-    dropped: u32,
-    sent: u32,
-) -> Option<usize> {
+pub fn format_status(buf: &mut [u8], up_secs: u32, seen: u32, mgmt: u32, dropped: u32, sent: u32) -> Option<usize> {
     let mut w = ByteWriter { buf, pos: 0 };
-    writeln!(
-        w,
-        "# up={up_secs}s seen={seen} mgmt={mgmt} drop={dropped} sent={sent}"
-    )
-    .ok()?;
+    writeln!(w, "# up={up_secs}s seen={seen} mgmt={mgmt} drop={dropped} sent={sent}").ok()?;
     Some(w.pos)
 }
 
@@ -119,11 +108,7 @@ fn write_ssid(w: &mut ByteWriter, ssid: &[u8]) -> fmt::Result {
         return w.write_str("<hidden>");
     }
     for &b in ssid {
-        let c = if (0x20..=0x7e).contains(&b) {
-            b as char
-        } else {
-            '.'
-        };
+        let c = if (0x20..=0x7e).contains(&b) { b as char } else { '.' };
         w.write_char(c)?;
     }
     Ok(())
@@ -135,9 +120,9 @@ mod tests {
     use crate::dot11::parse_mgmt;
 
     const BEACON: &[u8] = &[
-        0x80, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x11, 0x22, 0x33, 0x44,
-        0x55, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x64, 0x00,
-        0x01, 0x04, 0x00, 0x04, b'T', b'e', b's', b't', 0x03, 0x01, 0x06,
+        0x80, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x00, 0x11,
+        0x22, 0x33, 0x44, 0x55, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x64, 0x00, 0x01, 0x04, 0x00, 0x04, b'T', b'e',
+        b's', b't', 0x03, 0x01, 0x06,
     ];
 
     #[test]
@@ -145,10 +130,7 @@ mod tests {
         let f = parse_mgmt(BEACON).unwrap();
         let mut buf = [0u8; MAX_RECORD_LEN];
         let n = format_record(&mut buf, &f, -52).unwrap();
-        assert_eq!(
-            &buf[..n],
-            b"B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tTest\n"
-        );
+        assert_eq!(&buf[..n], b"B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tTest\n");
     }
 
     #[test]

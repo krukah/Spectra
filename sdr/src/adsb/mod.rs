@@ -64,11 +64,7 @@ pub fn crc(bytes: &[u8]) -> u32 {
     for &b in bytes {
         rem ^= (b as u32) << 16;
         for _ in 0..8 {
-            rem = if rem & 0x80_0000 != 0 {
-                (rem << 1) ^ CRC_POLY
-            } else {
-                rem << 1
-            };
+            rem = if rem & 0x80_0000 != 0 { (rem << 1) ^ CRC_POLY } else { rem << 1 };
             rem &= 0x00FF_FFFF;
         }
     }
@@ -77,11 +73,7 @@ pub fn crc(bytes: &[u8]) -> u32 {
 
 /// Expected frame length in bits for a given downlink format.
 pub fn bits_for_df(df: u8) -> usize {
-    if df >= 16 {
-        LONG_BITS
-    } else {
-        SHORT_BITS
-    }
+    if df >= 16 { LONG_BITS } else { SHORT_BITS }
 }
 
 /// A validated Mode S frame.
@@ -170,11 +162,7 @@ fn decode_callsign(me: &[u8]) -> Option<String> {
         out.push(CHARSET[raw as usize] as char);
     }
     let trimmed = out.trim_end().to_string();
-    if trimmed.is_empty() {
-        None
-    } else {
-        Some(trimmed)
-    }
+    if trimmed.is_empty() { None } else { Some(trimmed) }
 }
 
 /// 12-bit barometric altitude from an airborne position message.
@@ -257,11 +245,7 @@ mod tests {
             for bit in 0..8 {
                 let mut bad = msg.clone();
                 bad[byte] ^= 1 << bit;
-                assert_ne!(
-                    crc(&bad),
-                    0,
-                    "flipping byte {byte} bit {bit} went undetected"
-                );
+                assert_ne!(crc(&bad), 0, "flipping byte {byte} bit {bit} went undetected");
             }
         }
     }

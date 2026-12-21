@@ -73,10 +73,7 @@ fn main() -> std::io::Result<()> {
     while i < args.len() {
         let need = |i: usize| -> std::io::Result<String> {
             args.get(i + 1).cloned().ok_or_else(|| {
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("{} needs a value", args[i]),
-                )
+                std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("{} needs a value", args[i]))
             })
         };
         match args[i].as_str() {
@@ -214,28 +211,14 @@ fn dump_mode(mut app: App, rx: Receiver<String>, seconds: u64) -> std::io::Resul
 
     println!("source: {}", app.source_label);
     if let Some(s) = app.dash.status {
-        println!(
-            "board:  up={}s seen={} mgmt={} drop={} sent={}",
-            s.up_secs, s.seen, s.mgmt, s.dropped, s.sent
-        );
+        println!("board:  up={}s seen={} mgmt={} drop={} sent={}", s.up_secs, s.seen, s.mgmt, s.dropped, s.sent);
     }
-    println!(
-        "parsed: {} records, {} unparsed lines",
-        app.dash.records, app.dash.unparsed
-    );
-    let chans: Vec<String> = app
-        .dash
-        .channels_seen()
-        .iter()
-        .map(|c| c.to_string())
-        .collect();
+    println!("parsed: {} records, {} unparsed lines", app.dash.records, app.dash.unparsed);
+    let chans: Vec<String> = app.dash.channels_seen().iter().map(|c| c.to_string()).collect();
     println!("channels: {}", chans.join(" "));
 
     println!("\n{} NETWORKS (strongest first)", app.dash.networks.len());
-    println!(
-        "{:<28} {:<20} {:<18} {:>3} {:>5} {:>8}",
-        "SSID", "VENDOR", "BSSID", "CH", "dBm", "FRAMES"
-    );
+    println!("{:<28} {:<20} {:<18} {:>3} {:>5} {:>8}", "SSID", "VENDOR", "BSSID", "CH", "dBm", "FRAMES");
     for n in app.dash.sorted_networks(SortKey::Rssi, &app.filter) {
         println!(
             "{:<28} {:<20} {:<18} {:>3} {:>5} {:>8}",
@@ -249,10 +232,7 @@ fn dump_mode(mut app: App, rx: Receiver<String>, seconds: u64) -> std::io::Resul
     }
 
     println!("\n{} CLIENTS (most probes first)", app.dash.clients.len());
-    println!(
-        "{:<18} {:<20} {:>5} {:>7}  REMEMBERS",
-        "DEVICE", "VENDOR", "dBm", "PROBES"
-    );
+    println!("{:<18} {:<20} {:>5} {:>7}  REMEMBERS", "DEVICE", "VENDOR", "dBm", "PROBES");
     for c in app.dash.sorted_clients(&app.filter) {
         println!(
             "{:<18} {:<20} {:>5} {:>7}  {}",
@@ -293,11 +273,7 @@ fn dirs_config() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
 }
 
-fn run(
-    terminal: &mut ratatui::DefaultTerminal,
-    mut app: App,
-    rx: Receiver<String>,
-) -> std::io::Result<()> {
+fn run(terminal: &mut ratatui::DefaultTerminal, mut app: App, rx: Receiver<String>) -> std::io::Result<()> {
     let started = Instant::now();
 
     loop {

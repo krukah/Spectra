@@ -1,8 +1,8 @@
 [package]
 name = "dashboard"
 version = "0.1.0"
-edition = "2021"
-rust-version = "1.75"
+edition.workspace = true
+rust-version.workspace = true
 description = "Live terminal dashboard for the Spectra Wi-Fi record stream"
 
 [[bin]]
@@ -15,5 +15,5 @@ path = "src/main.rs"
 # dependency, no skew.
 ratatui = "0.30"
 
-[profile.release]
-opt-level = 2
+[lints]
+workspace = true

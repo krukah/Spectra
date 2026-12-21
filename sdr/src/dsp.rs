@@ -40,10 +40,7 @@ pub struct Spectrum {
 
 impl Spectrum {
     pub fn new(size: usize) -> Self {
-        assert!(
-            size >= 8 && size.is_power_of_two(),
-            "FFT size must be a power of two >= 8"
-        );
+        assert!(size >= 8 && size.is_power_of_two(), "FFT size must be a power of two >= 8");
 
         // Hann. Without a window, a tone that does not land exactly on a bin
         // centre smears across the whole spectrum (spectral leakage) and the
@@ -114,10 +111,7 @@ mod tests {
     #[test]
     fn magnitude_discards_phase() {
         let mut out = Vec::new();
-        magnitude(
-            &[Iq::new(3.0, 4.0), Iq::new(-3.0, -4.0), Iq::new(0.0, 0.0)],
-            &mut out,
-        );
+        magnitude(&[Iq::new(3.0, 4.0), Iq::new(-3.0, -4.0), Iq::new(0.0, 0.0)], &mut out);
         assert_eq!(out, vec![5.0, 5.0, 0.0]);
     }
 

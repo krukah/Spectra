@@ -41,12 +41,10 @@ async fn main(spawner: Spawner) -> ! {
     // esp-rtos supplies both the preemptive scheduler the radio requires and the
     // embassy time driver, so there is no separate esp-hal-embassy init.
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    let sw_int =
-        esp_hal::interrupt::software::SoftwareInterruptControl::new(peripherals.SW_INTERRUPT);
+    let sw_int = esp_hal::interrupt::software::SoftwareInterruptControl::new(peripherals.SW_INTERRUPT);
     esp_rtos::start(timg0.timer0, sw_int.software_interrupt0);
 
-    let (_controller, interfaces) =
-        esp_radio::wifi::new(peripherals.WIFI, Default::default()).expect("wifi new");
+    let (_controller, interfaces) = esp_radio::wifi::new(peripherals.WIFI, Default::default()).expect("wifi new");
     let mut sniffer = interfaces.sniffer;
 
     // SMOKE TEST FIRST: before trusting the UART path, confirm the callback
@@ -66,14 +64,11 @@ async fn main(spawner: Spawner) -> ! {
     // NOTE: GPIO43/44 are also the ROM bootloader console, so the Flipper will
     // see the ESP boot log at reset. Keep esp-println off these pins (or off
     // entirely) so it can't interleave with the record stream.
-    let uart = Uart::new(
-        peripherals.UART1,
-        UartConfig::default().with_baudrate(115_200),
-    )
-    .expect("uart")
-    .with_tx(peripherals.GPIO43) // TXD0 → Flipper pin 14 (Flipper RX)
-    .with_rx(peripherals.GPIO44) // RXD0 ← Flipper pin 13 (Flipper TX)
-    .into_async();
+    let uart = Uart::new(peripherals.UART1, UartConfig::default().with_baudrate(115_200))
+        .expect("uart")
+        .with_tx(peripherals.GPIO43) // TXD0 → Flipper pin 14 (Flipper RX)
+        .with_rx(peripherals.GPIO44) // RXD0 ← Flipper pin 13 (Flipper TX)
+        .into_async();
 
     // ── USB CDC — the board's own serial port ───────────────────────────────
     // D+/D- are GPIO20/GPIO19, fixed by silicon. This is what makes the board
@@ -157,8 +152,5 @@ async fn writer(mut uart: Uart<'static, esp_hal::Async>, mut usb_tx: usb::CdcSen
 /// Attempt one bounded USB write. Returns whether the host is keeping up, which
 /// the caller uses to decide whether the next write is worth attempting.
 async fn try_usb(tx: &mut usb::CdcSender, bytes: &[u8]) -> bool {
-    matches!(
-        with_timeout(USB_WRITE_TIMEOUT, usb::write_all(tx, bytes)).await,
-        Ok(Ok(()))
-    )
+    matches!(with_timeout(USB_WRITE_TIMEOUT, usb::write_all(tx, bytes)).await, Ok(Ok(())))
 }

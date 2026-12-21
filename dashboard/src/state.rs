@@ -15,7 +15,7 @@
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
-use crate::record::{parse_line, Kind, Line, Mac, Obs, Status};
+use crate::record::{Kind, Line, Mac, Obs, Status, parse_line};
 
 /// How many RSSI samples to keep per network for the sparkline.
 const HISTORY: usize = 32;
@@ -209,9 +209,7 @@ impl Dashboard {
             .filter(|n| {
                 needle.is_empty()
                     || n.display_ssid().to_lowercase().contains(&needle)
-                    || crate::record::format_mac(&n.bssid)
-                        .to_lowercase()
-                        .contains(&needle)
+                    || crate::record::format_mac(&n.bssid).to_lowercase().contains(&needle)
             })
             .collect();
 
@@ -236,12 +234,8 @@ impl Dashboard {
             .values()
             .filter(|c| {
                 needle.is_empty()
-                    || crate::record::format_mac(&c.mac)
-                        .to_lowercase()
-                        .contains(&needle)
-                    || c.known_ssids
-                        .iter()
-                        .any(|s| s.to_lowercase().contains(&needle))
+                    || crate::record::format_mac(&c.mac).to_lowercase().contains(&needle)
+                    || c.known_ssids.iter().any(|s| s.to_lowercase().contains(&needle))
             })
             .collect();
         v.sort_by_key(|c| std::cmp::Reverse(c.probes));
@@ -298,13 +292,8 @@ mod tests {
         d.ingest(OTHER_CLIENT, 20); // hidden: contributes no SSID
         let c = &d.clients[&[0x94, 0x3C, 0xC6, 0x8F, 0xD3, 0x63]];
         assert_eq!(c.probes, 2);
-        assert_eq!(
-            c.known_ssids.iter().cloned().collect::<Vec<_>>(),
-            vec!["Brighton Admin", "HomeWiFi"]
-        );
-        assert!(d.clients[&[0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]]
-            .known_ssids
-            .is_empty());
+        assert_eq!(c.known_ssids.iter().cloned().collect::<Vec<_>>(), vec!["Brighton Admin", "HomeWiFi"]);
+        assert!(d.clients[&[0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]].known_ssids.is_empty());
     }
 
     /// Many APs beacon with a hidden SSID but answer probes with their name.
@@ -314,10 +303,7 @@ mod tests {
         let mut d = Dashboard::new();
         d.ingest(BEACON, 0);
         d.ingest(HIDDEN, 10);
-        assert_eq!(
-            d.networks.values().next().unwrap().display_ssid(),
-            "Brighton Admin"
-        );
+        assert_eq!(d.networks.values().next().unwrap().display_ssid(), "Brighton Admin");
     }
 
     #[test]

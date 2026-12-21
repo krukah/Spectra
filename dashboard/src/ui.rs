@@ -63,15 +63,9 @@ fn draw_header(f: &mut Frame, area: Rect, app: &App) {
         Span::raw("  "),
         Span::styled(&app.source_label, Style::new().fg(Color::DarkGray)),
         Span::raw("   "),
-        Span::styled(
-            format!("{} networks", d.networks.len()),
-            Style::new().fg(Color::White).bold(),
-        ),
+        Span::styled(format!("{} networks", d.networks.len()), Style::new().fg(Color::White).bold()),
         Span::raw("  "),
-        Span::styled(
-            format!("{} clients", d.clients.len()),
-            Style::new().fg(Color::White).bold(),
-        ),
+        Span::styled(format!("{} clients", d.clients.len()), Style::new().fg(Color::White).bold()),
     ];
 
     if let Some(s) = d.status {
@@ -84,12 +78,7 @@ fn draw_header(f: &mut Frame, area: Rect, app: &App) {
         };
         spans.push(Span::raw("   "));
         spans.push(Span::styled(
-            format!(
-                "board up {}  seen {}  mgmt {}",
-                age(s.up_secs * 1000),
-                s.seen,
-                s.mgmt
-            ),
+            format!("board up {}  seen {}  mgmt {}", age(s.up_secs * 1000), s.seen, s.mgmt),
             Style::new().fg(Color::DarkGray),
         ));
         spans.push(Span::raw("  "));
@@ -98,24 +87,14 @@ fn draw_header(f: &mut Frame, area: Rect, app: &App) {
 
     if app.paused {
         spans.push(Span::raw("   "));
-        spans.push(Span::styled(
-            " PAUSED ",
-            Style::new().bg(Color::Yellow).fg(Color::Black).bold(),
-        ));
+        spans.push(Span::styled(" PAUSED ", Style::new().bg(Color::Yellow).fg(Color::Black).bold()));
     }
 
     let channels = d.channels_seen();
     let ch_line = if channels.is_empty() {
         "no channels seen yet".to_string()
     } else {
-        format!(
-            "channels: {}",
-            channels
-                .iter()
-                .map(|c| c.to_string())
-                .collect::<Vec<_>>()
-                .join(" ")
-        )
+        format!("channels: {}", channels.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(" "))
     };
 
     let body = Text::from(vec![
@@ -134,10 +113,7 @@ fn draw_networks(f: &mut Frame, area: Rect, app: &App) {
         .map(|n| {
             let vendor = app.oui.describe(&n.bssid);
             let deauth = if n.deauths > 0 {
-                Span::styled(
-                    format!(" !{}", n.deauths),
-                    Style::new().fg(Color::Red).bold(),
-                )
+                Span::styled(format!(" !{}", n.deauths), Style::new().fg(Color::Red).bold())
             } else {
                 Span::raw("")
             };
@@ -165,10 +141,8 @@ fn draw_networks(f: &mut Frame, area: Rect, app: &App) {
         .collect();
 
     let shown = rows.len();
-    let header = Row::new(vec![
-        "SSID", "VENDOR", "BSSID", "CH", "dBm", "SIGNAL", "FRAMES", "AGE",
-    ])
-    .style(Style::new().fg(Color::Black).bg(Color::Cyan).bold());
+    let header = Row::new(vec!["SSID", "VENDOR", "BSSID", "CH", "dBm", "SIGNAL", "FRAMES", "AGE"])
+        .style(Style::new().fg(Color::Black).bg(Color::Cyan).bold());
 
     let title = format!(
         " networks ({shown} shown, sorted by {}{}) ",
@@ -207,10 +181,7 @@ fn draw_clients(f: &mut Frame, area: Rect, app: &App) {
         .take(area.height.saturating_sub(3) as usize)
         .map(|c| {
             let known = if c.known_ssids.is_empty() {
-                Span::styled(
-                    "(broadcast only)",
-                    Style::new().fg(Color::DarkGray).italic(),
-                )
+                Span::styled("(broadcast only)", Style::new().fg(Color::DarkGray).italic())
             } else {
                 Span::styled(
                     c.known_ssids.iter().cloned().collect::<Vec<_>>().join(", "),
@@ -228,15 +199,8 @@ fn draw_clients(f: &mut Frame, area: Rect, app: &App) {
         })
         .collect();
 
-    let header = Row::new(vec![
-        "DEVICE",
-        "VENDOR",
-        "dBm",
-        "PROBES",
-        "REMEMBERS",
-        "AGE",
-    ])
-    .style(Style::new().fg(Color::Black).bg(Color::Magenta).bold());
+    let header = Row::new(vec!["DEVICE", "VENDOR", "dBm", "PROBES", "REMEMBERS", "AGE"])
+        .style(Style::new().fg(Color::Black).bg(Color::Magenta).bold());
 
     let table = Table::new(
         rows,
@@ -288,8 +252,8 @@ fn _doc_anchor(_: &Dashboard, _: &Oui) {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ratatui::backend::TestBackend;
     use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
 
     fn populated_app() -> App {
         let mut dash = Dashboard::new();
@@ -320,15 +284,7 @@ mod tests {
     #[test]
     fn draws_at_any_terminal_size() {
         let app = populated_app();
-        for (w, h) in [
-            (200, 60),
-            (120, 40),
-            (80, 24),
-            (60, 20),
-            (40, 12),
-            (20, 6),
-            (8, 3),
-        ] {
+        for (w, h) in [(200, 60), (120, 40), (80, 24), (60, 20), (40, 12), (20, 6), (8, 3)] {
             let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
             term.draw(|f| draw(f, &app))
                 .unwrap_or_else(|e| panic!("draw failed at {w}x{h}: {e}"));
@@ -353,21 +309,12 @@ mod tests {
         let mut term = Terminal::new(TestBackend::new(160, 40)).unwrap();
         term.draw(|f| draw(f, &app)).unwrap();
 
-        let text: String = term
-            .backend()
-            .buffer()
-            .content()
-            .iter()
-            .map(|c| c.symbol())
-            .collect();
+        let text: String = term.backend().buffer().content().iter().map(|c| c.symbol()).collect();
 
         assert!(text.contains("Brighton Admin"), "SSID missing from render");
         assert!(text.contains("<hidden>"), "hidden network missing");
         assert!(text.contains("2 networks"), "network count missing");
-        assert!(
-            text.contains("HomeWiFi"),
-            "client's remembered SSID missing"
-        );
+        assert!(text.contains("HomeWiFi"), "client's remembered SSID missing");
         assert!(text.contains("drop 7"), "firmware drop counter missing");
     }
 
@@ -379,13 +326,7 @@ mod tests {
         app.filter = "gram".into();
         let mut term = Terminal::new(TestBackend::new(120, 30)).unwrap();
         term.draw(|f| draw(f, &app)).unwrap();
-        let text: String = term
-            .backend()
-            .buffer()
-            .content()
-            .iter()
-            .map(|c| c.symbol())
-            .collect();
+        let text: String = term.backend().buffer().content().iter().map(|c| c.symbol()).collect();
         assert!(text.contains("PAUSED"));
         assert!(text.contains("filter"));
     }
@@ -397,10 +338,7 @@ mod tests {
         assert_eq!(signal_bar(0, 10).chars().count(), 10);
         let strong = signal_bar(-35, 10).matches('█').count();
         let weak = signal_bar(-90, 10).matches('█').count();
-        assert!(
-            strong > weak,
-            "stronger signal must fill more: {strong} vs {weak}"
-        );
+        assert!(strong > weak, "stronger signal must fill more: {strong} vs {weak}");
     }
 
     #[test]

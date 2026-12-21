@@ -172,24 +172,15 @@ garbage line with no marker
     fn parses_csv_including_quoted_commas() {
         let o = Oui::parse(CSV);
         assert_eq!(o.len(), 2, "header and malformed row must be skipped");
-        assert_eq!(
-            o.lookup(&[0xA8, 0xBB, 0xCC, 0x11, 0x22, 0x33]),
-            Some("Example Networks Inc")
-        );
-        assert_eq!(
-            o.lookup(&[0xDC, 0xEE, 0xFF, 0, 0, 0]),
-            Some("Second, Example Ltd")
-        );
+        assert_eq!(o.lookup(&[0xA8, 0xBB, 0xCC, 0x11, 0x22, 0x33]), Some("Example Networks Inc"));
+        assert_eq!(o.lookup(&[0xDC, 0xEE, 0xFF, 0, 0, 0]), Some("Second, Example Ltd"));
     }
 
     #[test]
     fn parses_txt_format_too() {
         let o = Oui::parse(TXT);
         assert_eq!(o.len(), 2);
-        assert_eq!(
-            o.lookup(&[0xA8, 0xBB, 0xCC, 0, 0, 0]),
-            Some("Example Networks Inc")
-        );
+        assert_eq!(o.lookup(&[0xA8, 0xBB, 0xCC, 0, 0, 0]), Some("Example Networks Inc"));
     }
 
     #[test]
@@ -224,9 +215,6 @@ garbage line with no marker
 
     #[test]
     fn split_csv_handles_escaped_quotes() {
-        assert_eq!(
-            split_csv(r#"a,"b,c","d""e""#),
-            vec!["a".to_string(), "b,c".into(), r#"d"e"#.into()]
-        );
+        assert_eq!(split_csv(r#"a,"b,c","d""e""#), vec!["a".to_string(), "b,c".into(), r#"d"e"#.into()]);
     }
 }

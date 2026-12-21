@@ -66,10 +66,7 @@ impl Cpr {
         if me.len() < 7 {
             return None;
         }
-        let bits = me
-            .iter()
-            .take(7)
-            .fold(0u64, |acc, &b| (acc << 8) | b as u64);
+        let bits = me.iter().take(7).fold(0u64, |acc, &b| (acc << 8) | b as u64);
         Some(Cpr {
             // F is bit 21 counting from the MSB of a 56-bit field.
             odd: (bits >> 34) & 1 == 1,
@@ -138,11 +135,7 @@ pub fn decode_global(even: &Cpr, odd: &Cpr, latest_odd: bool) -> Option<(f64, f6
 
     // Longitude zone index, same trick in the other axis.
     let m = (lon_e * (nl_v - 1.0) - lon_o * nl_v + 0.5).floor();
-    let (ni, lon_frac) = if latest_odd {
-        ((nl_v - 1.0).max(1.0), lon_o)
-    } else {
-        (nl_v.max(1.0), lon_e)
-    };
+    let (ni, lon_frac) = if latest_odd { ((nl_v - 1.0).max(1.0), lon_o) } else { (nl_v.max(1.0), lon_e) };
 
     let mut lon = (360.0 / ni) * (modulo(m, ni) + lon_frac);
     if lon >= 180.0 {
@@ -167,11 +160,7 @@ pub fn decode_local(ref_lat: f64, ref_lon: f64, p: &Cpr) -> (f64, f64) {
     let lat = d_lat * (j + lat_frac);
 
     let nl_v = nl(lat);
-    let ni = if p.odd {
-        (nl_v - 1.0).max(1.0)
-    } else {
-        nl_v.max(1.0)
-    };
+    let ni = if p.odd { (nl_v - 1.0).max(1.0) } else { nl_v.max(1.0) };
     let d_lon = 360.0 / ni;
     let lon_frac = p.lon_frac();
 
@@ -228,9 +217,7 @@ impl Tracker {
             (Some(e), Some(o)) => decode_global(&e, &o, slot.seq_odd > slot.seq_even),
             // Only one format so far — fall back to a local fix if this
             // aircraft already had a global one to anchor against.
-            _ => slot
-                .last_fix
-                .map(|(rlat, rlon)| decode_local(rlat, rlon, &cpr)),
+            _ => slot.last_fix.map(|(rlat, rlon)| decode_local(rlat, rlon, &cpr)),
         };
 
         if let Some(f) = fix {
@@ -251,7 +238,7 @@ impl Tracker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::adsb::{from_hex, Frame};
+    use crate::adsb::{Frame, from_hex};
 
     /// The canonical worked example: a matched pair from aircraft 40621D.
     const EVEN_HEX: &str = "8D40621D58C382D690C8AC2863A7";
@@ -267,10 +254,7 @@ mod tests {
     #[test]
     fn reference_pair_is_valid() {
         for h in [EVEN_HEX, ODD_HEX] {
-            assert!(
-                Frame::parse(&from_hex(h).unwrap()).is_some(),
-                "{h} failed CRC"
-            );
+            assert!(Frame::parse(&from_hex(h).unwrap()).is_some(), "{h} failed CRC");
         }
     }
 
@@ -316,10 +300,7 @@ mod tests {
         let dx = (lon_o - lon_e) * km_per_deg * lat_e.to_radians().cos();
         let dist = (dx * dx + dy * dy).sqrt();
 
-        assert!(
-            (0.1..5.0).contains(&dist),
-            "fixes are {dist:.2} km apart: ({lat_e}, {lon_e}) vs ({lat_o}, {lon_o})"
-        );
+        assert!((0.1..5.0).contains(&dist), "fixes are {dist:.2} km apart: ({lat_e}, {lon_e}) vs ({lat_o}, {lon_o})");
     }
 
     /// A local fix anchored near the true position must agree with the global

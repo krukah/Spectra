@@ -101,10 +101,7 @@ pub fn parse_mac(s: &str) -> Option<Mac> {
 }
 
 pub fn format_mac(mac: &Mac) -> String {
-    mac.iter()
-        .map(|b| format!("{b:02X}"))
-        .collect::<Vec<_>>()
-        .join(":")
+    mac.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":")
 }
 
 /// Parse one line of the stream.
@@ -120,9 +117,7 @@ pub fn parse_line(line: &str) -> Line {
         return Line::Other;
     }
 
-    let (Some(kind), Some(bssid), Some(source)) =
-        (Kind::from_tag(f[0]), parse_mac(f[1]), parse_mac(f[2]))
-    else {
+    let (Some(kind), Some(bssid), Some(source)) = (Kind::from_tag(f[0]), parse_mac(f[1]), parse_mac(f[2])) else {
         return Line::Other;
     };
     let Ok(rssi) = f[3].parse::<i32>() else {

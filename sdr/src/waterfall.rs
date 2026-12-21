@@ -68,9 +68,7 @@ impl Waterfall {
 
         for x in 0..self.width {
             let start = x * bins.len() / self.width;
-            let end = (((x + 1) * bins.len()) / self.width)
-                .max(start + 1)
-                .min(bins.len());
+            let end = (((x + 1) * bins.len()) / self.width).max(start + 1).min(bins.len());
             let peak = bins[start..end].iter().copied().fold(f32::MIN, f32::max);
 
             let t = ((peak - self.floor) / span).clamp(0.0, 1.0);
@@ -97,14 +95,8 @@ impl Waterfall {
         let left = format!("{lo:.3}");
         let center = format!("{mid:.3} MHz");
         let right = format!("{hi:.3}");
-        let pad = self
-            .width
-            .saturating_sub(left.len() + center.len() + right.len());
-        format!(
-            "{left}{}{center}{}{right}",
-            " ".repeat(pad / 2),
-            " ".repeat(pad - pad / 2)
-        )
+        let pad = self.width.saturating_sub(left.len() + center.len() + right.len());
+        format!("{left}{}{center}{}{right}", " ".repeat(pad / 2), " ".repeat(pad - pad / 2))
     }
 }
 
@@ -127,10 +119,7 @@ mod tests {
         let mut wf = Waterfall::new(32, false);
         wf.autoscale(&bins);
         let row = wf.render_row(&bins);
-        assert!(
-            row.chars().any(|c| c != ' ' && c != '.'),
-            "carrier vanished: {row:?}"
-        );
+        assert!(row.chars().any(|c| c != ' ' && c != '.'), "carrier vanished: {row:?}");
     }
 
     #[test]

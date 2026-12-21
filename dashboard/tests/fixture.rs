@@ -9,8 +9,8 @@
 
 use std::collections::BTreeSet;
 
-use dashboard::oui::{is_locally_administered, Oui};
-use dashboard::record::{parse_line, Line};
+use dashboard::oui::{Oui, is_locally_administered};
+use dashboard::record::{Line, parse_line};
 use dashboard::state::{Dashboard, SortKey};
 
 const CAPTURE: &str = include_str!("capture.tsv");
@@ -40,10 +40,7 @@ fn finds_networks_and_clients() {
 
     // No network may be keyed by the broadcast address — that would mean probe
     // requests leaked into the AP table.
-    assert!(
-        !d.networks.contains_key(&[0xFF; 6]),
-        "broadcast address ended up in the network table"
-    );
+    assert!(!d.networks.contains_key(&[0xFF; 6]), "broadcast address ended up in the network table");
 }
 
 #[test]
@@ -62,12 +59,7 @@ fn firmware_status_line_is_picked_up() {
 fn rssi_values_are_plausible_dbm() {
     let d = loaded();
     for n in d.networks.values() {
-        assert!(
-            (-100..=0).contains(&n.rssi),
-            "{} has implausible RSSI {}",
-            n.display_ssid(),
-            n.rssi
-        );
+        assert!((-100..=0).contains(&n.rssi), "{} has implausible RSSI {}", n.display_ssid(), n.rssi);
         assert!(n.rssi_best >= n.rssi || n.rssi_best >= -100);
     }
 }
@@ -92,9 +84,7 @@ fn sorting_by_signal_is_monotonic() {
 fn filtering_narrows_results() {
     let d = loaded();
     let all = d.sorted_networks(SortKey::Rssi, "").len();
-    let none = d
-        .sorted_networks(SortKey::Rssi, "zzz-no-such-network")
-        .len();
+    let none = d.sorted_networks(SortKey::Rssi, "zzz-no-such-network").len();
     assert_eq!(none, 0);
     assert!(all > none);
 }
@@ -105,15 +95,8 @@ fn filtering_narrows_results() {
 #[test]
 fn randomized_addresses_are_recognised_in_real_data() {
     let d = loaded();
-    let randomized = d
-        .networks
-        .keys()
-        .filter(|m| is_locally_administered(m))
-        .count();
-    assert!(
-        randomized > 0,
-        "expected some locally administered BSSIDs in this capture"
-    );
+    let randomized = d.networks.keys().filter(|m| is_locally_administered(m)).count();
+    assert!(randomized > 0, "expected some locally administered BSSIDs in this capture");
 
     let oui = Oui::empty();
     for mac in d.networks.keys().filter(|m| is_locally_administered(m)) {
@@ -140,11 +123,7 @@ fn hidden_networks_are_kept() {
 fn capture_is_single_channel() {
     let d = loaded();
     let chans: BTreeSet<u8> = d.channels_seen();
-    assert_eq!(
-        chans.len(),
-        1,
-        "expected a single-channel capture, saw {chans:?} — has channel hopping landed?"
-    );
+    assert_eq!(chans.len(), 1, "expected a single-channel capture, saw {chans:?} — has channel hopping landed?");
 }
 
 /// Spot-check the raw parser against the first record in the file, so a change

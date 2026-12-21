@@ -15,7 +15,9 @@
 set -uo pipefail
 
 BAUD=115200
-if [ "${1:-}" = "-b" ]; then BAUD="$2"; shift 2; fi
+if [ "${1:-}" = "-b" ]; then
+  BAUD="$2"; shift 2
+fi
 PORT="${1:-}"
 
 if [ -z "$PORT" ]; then
