@@ -69,8 +69,8 @@ flips/
 
 ## Sibling project: `sdr/`
 
-A host-side SDR receiver (ADS-B aircraft decoding, FFT waterfall) lives in its
-own repo alongside this one — `../sdr`, split out of this history.
+A host-side SDR receiver (ADS-B aircraft decoding, FFT waterfall) lives in
+[`sdr/`](sdr).
 
 It is a different point on the same spectrum-listening problem. The ESP32's
 radio does all the signal processing in hardware and hands over parsed bytes; an
