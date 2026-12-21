@@ -1,6 +1,6 @@
 use std::ffi::OsStr;
 use std::fmt;
-use std::fs::{DirEntry, File};
+use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -28,9 +28,8 @@ impl Input {
         let entries = std::fs::read_dir("/dev")
             .ok()?
             .filter_map(Result::ok)
-            .collect::<Vec<DirEntry>>()
-            .iter()
-            .map(DirEntry::path)
+            // lint:allow(forwarding-closure) an owned DirEntry; DirEntry::path takes &self
+            .map(|e| e.path())
             .collect::<Vec<PathBuf>>();
         let named = |needle: &str| {
             entries
