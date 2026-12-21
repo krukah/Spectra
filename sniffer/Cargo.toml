@@ -1,11 +1,11 @@
 [package]
 edition      = "2024"
-name         = "flips-sniffer"
+name         = "sniffer"
 rust-version = "1.88"
 version      = "0.1.0"
 
 [[bin]]
-name = "flips-sniffer"
+name = "sniffer"
 path = "./src/main.rs"
 
 [dependencies]

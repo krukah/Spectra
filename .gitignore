@@ -2,7 +2,7 @@
 /target
 **/target
 
-# esp-generate produces Cargo.toml + Cargo.lock inside esp32s2-sniffer/ once you
+# esp-generate produces Cargo.toml + Cargo.lock inside sniffer/ once you
 # run it; Cargo.lock SHOULD be committed for a firmware binary, so it's not ignored.
 
 # Flipper app build output
@@ -16,6 +16,6 @@
 .idea/
 .vscode/
 
-# IEEE OUI registry — third-party data, fetched with dashboard/scripts/fetch-oui.sh
+# IEEE OUI registry — third-party data, fetched with dashboard/scripts/oui.sh
 oui.csv
 oui.txt

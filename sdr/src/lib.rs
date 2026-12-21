@@ -1,7 +1,7 @@
 //! A software-defined radio receiver, built around one idea: **everything is a
 //! function over a stream of complex samples.**
 //!
-//! The layer map, and where this crate sits relative to `flips`'s ESP32
+//! The layer map, and where this crate sits relative to the ESP32
 //! firmware:
 //!
 //! ```text

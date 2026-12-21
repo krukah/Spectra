@@ -10,21 +10,21 @@ use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
 
-use flips_sdr::adsb::{self, cpr::Tracker, demod::Demod, Frame};
-use flips_sdr::dsp::Spectrum;
-use flips_sdr::record;
-use flips_sdr::source::{FileSource, IqSource, SyntheticSource};
-use flips_sdr::waterfall::Waterfall;
-use flips_sdr::Iq;
+use sdr::adsb::{self, cpr::Tracker, demod::Demod, Frame};
+use sdr::dsp::Spectrum;
+use sdr::record;
+use sdr::source::{FileSource, IqSource, SyntheticSource};
+use sdr::waterfall::Waterfall;
+use sdr::Iq;
 
 const USAGE: &str = "\
-flips-sdr — SDR receiver: IQ sources, FFT waterfall, ADS-B decoding
+sdr — SDR receiver: IQ sources, FFT waterfall, ADS-B decoding
 
 USAGE:
-  flips-sdr decode <HEX>...          decode Mode S messages from hex (no radio)
-  flips-sdr adsb [OPTIONS]           demodulate ADS-B and print records
-  flips-sdr waterfall [OPTIONS]      render the spectrum to the terminal
-  flips-sdr info                     show build configuration
+  sdr decode <HEX>...          decode Mode S messages from hex (no radio)
+  sdr adsb [OPTIONS]           demodulate ADS-B and print records
+  sdr waterfall [OPTIONS]      render the spectrum to the terminal
+  sdr info                     show build configuration
 
 OPTIONS:
   --source <SPEC>   synthetic (default) | file:PATH | soapy[:ARGS]
@@ -37,10 +37,10 @@ OPTIONS:
   --no-color        ASCII waterfall instead of 256-colour
 
 EXAMPLES:
-  flips-sdr decode 8D4840D6202CC371C32CE0576098
-  flips-sdr adsb                                   # synthetic, proves the chain
-  flips-sdr adsb --source soapy --seconds 0        # live, needs --features soapy
-  flips-sdr waterfall --source soapy --freq 100.1 --rate 2.0
+  sdr decode 8D4840D6202CC371C32CE0576098
+  sdr adsb                                   # synthetic, proves the chain
+  sdr adsb --source soapy --seconds 0        # live, needs --features soapy
+  sdr waterfall --source soapy --freq 100.1 --rate 2.0
 ";
 
 struct Opts {
@@ -150,13 +150,17 @@ fn open_source(o: &Opts) -> Result<Box<dyn IqSource>> {
         "synthetic" => Ok(Box::new(SyntheticSource::demo())),
         "file" => {
             let path = arg.context("file source needs a path: --source file:PATH")?;
-            Ok(Box::new(FileSource::open(path, o.rate * 1e6, o.freq * 1e6)?))
+            Ok(Box::new(FileSource::open(
+                path,
+                o.rate * 1e6,
+                o.freq * 1e6,
+            )?))
         }
         "soapy" => {
             #[cfg(feature = "soapy")]
             {
                 let args = arg.unwrap_or("driver=rtlsdr");
-                Ok(Box::new(flips_sdr::source::SoapySource::open(
+                Ok(Box::new(sdr::source::SoapySource::open(
                     args,
                     o.rate * 1e6,
                     o.freq * 1e6,
@@ -186,7 +190,7 @@ fn cmd_decode(args: &[String]) -> Result<()> {
     }
     // A tracker spans the whole argument list, so passing a matched even/odd
     // pair on one command line resolves an actual coordinate:
-    //   flips-sdr decode 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
+    //   sdr decode 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
     let mut tracker = Tracker::new();
     let mut ok = 0;
     for hex in args {
@@ -298,10 +302,7 @@ fn cmd_waterfall(o: &Opts) -> Result<()> {
     let mut buf = vec![Iq::default(); o.fft];
     let mut bins = Vec::new();
 
-    eprintln!(
-        "{}",
-        record::format_header(&src.describe(), rate, center)
-    );
+    eprintln!("{}", record::format_header(&src.describe(), rate, center));
     eprintln!("{}", wf.axis(rate, center));
 
     let started = Instant::now();
@@ -326,7 +327,7 @@ fn cmd_waterfall(o: &Opts) -> Result<()> {
 }
 
 fn cmd_info() -> Result<()> {
-    println!("flips-sdr {}", env!("CARGO_PKG_VERSION"));
+    println!("sdr {}", env!("CARGO_PKG_VERSION"));
     println!(
         "soapy support: {}",
         if cfg!(feature = "soapy") {
@@ -337,6 +338,13 @@ fn cmd_info() -> Result<()> {
     );
     println!("adsb center:   {:.3} MHz", adsb::CENTER_FREQ / 1e6);
     println!("adsb rate:     {:.3} Msps", adsb::SAMPLE_RATE / 1e6);
-    println!("sources:       synthetic, file:PATH{}", if cfg!(feature = "soapy") { ", soapy[:ARGS]" } else { "" });
+    println!(
+        "sources:       synthetic, file:PATH{}",
+        if cfg!(feature = "soapy") {
+            ", soapy[:ARGS]"
+        } else {
+            ""
+        }
+    );
     Ok(())
 }

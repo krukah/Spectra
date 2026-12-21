@@ -17,9 +17,9 @@ use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub enum Input {
-    /// A live serial device, e.g. `/dev/cu.usbmodemflips_00011`.
+    /// A live serial device, e.g. `/dev/cu.usbmodemSpectra00011`.
     Port(PathBuf),
-    /// Lines piped in, so `./scripts/watch-uart.sh | flips-dash` works.
+    /// Lines piped in, so `./scripts/watch.sh | dashboard` works.
     Stdin,
     /// Replay a saved capture at `line_delay` per line.
     Replay { path: PathBuf, line_delay: Duration },
@@ -27,10 +27,9 @@ pub enum Input {
 
 /// Find the devboard's serial port.
 ///
-/// Ordering matters and mirrors `scripts/watch-uart.sh`: the sniffer's own CDC
-/// first, then a Flipper acting as a UART bridge, then anything. Note the
-/// firmware's port is `cu.usbmodemflips_0001N` — `flips_`, with an `s` — which
-/// a naive `usbmodemflip` glob would wrongly match as a Flipper.
+/// Ordering matters and mirrors `scripts/watch.sh`: the sniffer's own CDC
+/// first (`cu.usbmodemSpectra0001N`), then a Flipper acting as a UART bridge
+/// (`cu.usbmodemflip_<name>N`), then anything.
 pub fn autodetect_port() -> Option<PathBuf> {
     let entries: Vec<PathBuf> = std::fs::read_dir("/dev")
         .ok()?
@@ -49,7 +48,7 @@ pub fn autodetect_port() -> Option<PathBuf> {
             .cloned()
     };
 
-    named("cu.usbmodemflips_")
+    named("cu.usbmodemSpectra")
         .or_else(|| named("cu.usbmodemflip_"))
         .or_else(|| named("cu.usbmodem"))
 }
@@ -154,7 +153,7 @@ mod tests {
     #[test]
     fn replay_delivers_every_line_then_closes() {
         let mut path = std::env::temp_dir();
-        path.push("flips_dash_replay_test.tsv");
+        path.push("dashboard_replay_test.tsv");
         let mut f = File::create(&path).unwrap();
         writeln!(f, "B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tA").unwrap();
         writeln!(f, "# up=1s seen=1 mgmt=1 drop=0 sent=1").unwrap();
@@ -180,9 +179,10 @@ mod tests {
     #[test]
     fn invalid_utf8_is_replaced_not_fatal() {
         let mut path = std::env::temp_dir();
-        path.push("flips_dash_utf8_test.tsv");
+        path.push("dashboard_utf8_test.tsv");
         let mut f = File::create(&path).unwrap();
-        f.write_all(&[0xFF, 0xFE, b'j', b'u', b'n', b'k', b'\n']).unwrap();
+        f.write_all(&[0xFF, 0xFE, b'j', b'u', b'n', b'k', b'\n'])
+            .unwrap();
         f.write_all(b"B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tA\n")
             .unwrap();
         drop(f);

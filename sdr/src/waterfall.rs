@@ -68,7 +68,9 @@ impl Waterfall {
 
         for x in 0..self.width {
             let start = x * bins.len() / self.width;
-            let end = (((x + 1) * bins.len()) / self.width).max(start + 1).min(bins.len());
+            let end = (((x + 1) * bins.len()) / self.width)
+                .max(start + 1)
+                .min(bins.len());
             let peak = bins[start..end].iter().copied().fold(f32::MIN, f32::max);
 
             let t = ((peak - self.floor) / span).clamp(0.0, 1.0);

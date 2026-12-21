@@ -246,9 +246,16 @@ mod tests {
         demod.push(&samples, &mut frames);
         demod.finish(&mut frames);
 
-        assert!(frames.is_empty(), "CRC let {} noise frames through", frames.len());
+        assert!(
+            frames.is_empty(),
+            "CRC let {} noise frames through",
+            frames.len()
+        );
         // The pre-filter is expected to fire on noise; the CRC is what stops it.
-        assert!(demod.stats.candidates > 0, "test is not exercising the CRC path");
+        assert!(
+            demod.stats.candidates > 0,
+            "test is not exercising the CRC path"
+        );
         assert_eq!(demod.stats.frames, 0);
     }
 

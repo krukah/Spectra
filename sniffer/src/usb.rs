@@ -25,13 +25,13 @@ use esp_hal::otg_fs::asynch::{Config as OtgConfig, Driver};
 use static_cell::StaticCell;
 
 /// Espressif's vendor ID. The product ID is deliberately *not* the ROM
-/// bootloader's 0x0002, so `scripts/whats-connected.sh` can tell running
+/// bootloader's 0x0002, so `scripts/ports.sh` can tell running
 /// firmware apart from a board sitting in download mode.
 const VID: u16 = 0x303A;
 const PID: u16 = 0x4001;
 
-/// Advertised product string. `whats-connected.sh` matches on this.
-pub const PRODUCT: &str = "flips-sniffer";
+/// Advertised product string. `ports.sh` matches on this.
+pub const PRODUCT: &str = "Spectra";
 
 /// Full-speed bulk endpoints are 64 bytes; a record can exceed that, so writes
 /// are chunked (see [`write_all`]).
@@ -69,9 +69,9 @@ pub fn init(
     let driver = Driver::new(usb, EP_OUT.init([0; 256]), otg);
 
     let mut cfg = DeviceConfig::new(VID, PID);
-    cfg.manufacturer = Some("flips");
+    cfg.manufacturer = Some("Spectra");
     cfg.product = Some(PRODUCT);
-    cfg.serial_number = Some("flips-0001");
+    cfg.serial_number = Some("Spectra0001");
     cfg.max_power = 100;
     cfg.max_packet_size_0 = 64;
     // CDC-ACM spans two interfaces (control + data). Without the IAD triple

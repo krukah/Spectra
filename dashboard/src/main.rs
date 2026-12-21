@@ -1,4 +1,4 @@
-//! `flips-dash` — live terminal dashboard for the flips record stream.
+//! `dashboard` — live terminal dashboard for the Spectra record stream.
 
 mod ui;
 
@@ -8,23 +8,23 @@ use std::time::{Duration, Instant};
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind};
 
-use flips_dash::oui::Oui;
-use flips_dash::source::{self, Input};
-use flips_dash::state::{Dashboard, SortKey};
+use dashboard::oui::Oui;
+use dashboard::source::{self, Input};
+use dashboard::state::{Dashboard, SortKey};
 
 const USAGE: &str = "\
-flips-dash — live dashboard for the flips Wi-Fi record stream
+dashboard — live dashboard for the Spectra Wi-Fi record stream
 
 USAGE:
-  flips-dash [OPTIONS]
+  dashboard [OPTIONS]
 
 INPUT (default: autodetect the devboard's serial port)
   --port <PATH>     read a serial device directly
-  --stdin           read piped input:  ./scripts/watch-uart.sh | flips-dash
+  --stdin           read piped input:  ./scripts/watch.sh | dashboard
   --replay <PATH>   replay a saved capture (works with no hardware)
 
 OPTIONS
-  --oui <PATH>      IEEE OUI registry for vendor names (see scripts/fetch-oui.sh)
+  --oui <PATH>      IEEE OUI registry for vendor names (see scripts/oui.sh)
   --baud <N>        serial baud rate (default 115200)
   --speed <N>       replay lines per second (default 400; 0 = as fast as possible)
   --dump            no TUI: ingest, print a plain-text summary, exit
@@ -35,11 +35,11 @@ KEYS
   p        pause       c  clear state
 
 EXAMPLES
-  flips-dash                                        # live from the devboard
-  flips-dash --replay tests/capture.tsv             # no hardware needed
-  flips-dash --replay tests/capture.tsv --dump      # plain text, pipeable
-  flips-dash --dump --seconds 10 | tee survey.txt   # live, headless
-  flips-dash --oui ~/.config/flips/oui.csv
+  dashboard                                        # live from the devboard
+  dashboard --replay tests/capture.tsv             # no hardware needed
+  dashboard --replay tests/capture.tsv --dump      # plain text, pipeable
+  dashboard --dump --seconds 10 | tee survey.txt   # live, headless
+  dashboard --oui ~/.config/spectra/oui.csv
 ";
 
 pub struct App {
@@ -143,7 +143,7 @@ fn main() -> std::io::Result<()> {
                 eprintln!(
                     "No serial port found, and no input selected.\n\n\
                      Plug in the devboard, or replay a capture instead:\n  \
-                     flips-dash --replay tests/capture.tsv\n"
+                     dashboard --replay tests/capture.tsv\n"
                 );
                 std::process::exit(1);
             }
@@ -241,7 +241,7 @@ fn dump_mode(mut app: App, rx: Receiver<String>, seconds: u64) -> std::io::Resul
             "{:<28} {:<20} {:<18} {:>3} {:>5} {:>8}",
             truncate(n.display_ssid(), 28),
             truncate(&app.oui.describe(&n.bssid), 20),
-            flips_dash::record::format_mac(&n.bssid),
+            dashboard::record::format_mac(&n.bssid),
             n.channel.map_or("?".into(), |c| c.to_string()),
             n.rssi,
             n.frames
@@ -256,7 +256,7 @@ fn dump_mode(mut app: App, rx: Receiver<String>, seconds: u64) -> std::io::Resul
     for c in app.dash.sorted_clients(&app.filter) {
         println!(
             "{:<18} {:<20} {:>5} {:>7}  {}",
-            flips_dash::record::format_mac(&c.mac),
+            dashboard::record::format_mac(&c.mac),
             truncate(&app.oui.describe(&c.mac), 20),
             c.rssi,
             c.probes,
@@ -282,7 +282,7 @@ fn default_oui_path() -> Option<PathBuf> {
     let candidates = [
         PathBuf::from("oui.csv"),
         PathBuf::from("dashboard/oui.csv"),
-        dirs_config()?.join("flips/oui.csv"),
+        dirs_config()?.join("spectra/oui.csv"),
     ];
     candidates.into_iter().find(|p| p.exists())
 }

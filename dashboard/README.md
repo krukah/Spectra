@@ -1,6 +1,6 @@
-# flips-dash
+# Dashboard
 
-Live terminal dashboard for the `flips` Wi-Fi record stream. Turns the tab-separated lines coming out of the ESP32-S2 devboard into a sorted, filterable view of the networks and devices around you.
+Live terminal dashboard for the Spectra Wi-Fi record stream. Turns the tab-separated lines coming out of the ESP32-S2 devboard into a sorted, filterable view of the networks and devices around you.
 
 Works with no hardware attached — replay a capture instead.
 
@@ -11,11 +11,11 @@ cargo run --release -- --replay tests/capture.tsv
 ## Usage
 
 ```
-flips-dash [OPTIONS]
+dashboard [OPTIONS]
 
 INPUT (default: autodetect the devboard's serial port)
   --port <PATH>     read a serial device directly
-  --stdin           read piped input:  ./scripts/watch-uart.sh | flips-dash
+  --stdin           read piped input:  ./scripts/watch.sh | dashboard
   --replay <PATH>   replay a saved capture (works with no hardware)
 
 OPTIONS
@@ -45,10 +45,10 @@ That split is the central modelling decision. A probe request's BSSID field is t
 There is **no OUI table compiled into this binary**, on purpose. Assignments are external facts that change continuously; a hand-written table would be wrong in ways that look authoritative on screen. Fetch the real registry:
 
 ```bash
-./scripts/fetch-oui.sh          # writes ./oui.csv, picked up automatically
+./scripts/oui.sh          # writes ./oui.csv, picked up automatically
 ```
 
-`flips-dash` looks for `./oui.csv`, `./dashboard/oui.csv`, then `$XDG_CONFIG_HOME/flips/oui.csv`. Without it the column reads `-`.
+`dashboard` looks for `./oui.csv`, `./dashboard/oui.csv`, then `$XDG_CONFIG_HOME/spectra/oui.csv`. Without it the column reads `-`.
 
 The column distinguishes three cases, which a blank cell would hide:
 
@@ -65,7 +65,7 @@ The column distinguishes three cases, which a blank cell would hide:
 `--dump` skips the TUI entirely — useful over ssh, in a pipe, or to capture a survey:
 
 ```
-$ flips-dash --replay tests/capture.tsv --speed 0 --dump
+$ dashboard --replay tests/capture.tsv --speed 0 --dump
 source: replay tests/capture.tsv
 board:  up=84592s seen=20907087 mgmt=19374474 drop=138 sent=19374336
 parsed: 1167 records, 0 unparsed lines
@@ -101,12 +101,12 @@ Time is passed into `Dashboard::ingest` as `now_ms` rather than read from the cl
 
 **44 tests, no hardware required.**
 
-`tests/capture.tsv` is eight seconds of real output from a devboard running `flips-sniffer`. The unit tests use hand-written lines and prove internal consistency; the fixture tests prove the code survives what the hardware actually emits — every line of it parses, RSSI arrives as plausible negative dBm, hidden networks are kept, and locally administered BSSIDs are recognised.
+`tests/capture.tsv` is eight seconds of real output from a devboard running `sniffer`. The unit tests use hand-written lines and prove internal consistency; the fixture tests prove the code survives what the hardware actually emits — every line of it parses, RSSI arrives as plausible negative dBm, hidden networks are kept, and locally administered BSSIDs are recognised.
 
 The UI is rendered through ratatui's `TestBackend` at sizes from 200×60 down to 8×3, because unsatisfiable layout constraints and underflowing subtractions are the classic way a TUI panics on someone else's terminal.
 
 ## Notes
 
-Only one program can hold a serial port. If `watch-uart.sh` is running, `flips-dash --port` will fail — and so will `espflash`. Close one first.
+Only one program can hold a serial port. If `watch.sh` is running, `dashboard --port` will fail — and so will `espflash`. Close one first.
 
 The dashboard is read-only and does exactly what the sniffer does: observe frames that are already being broadcast.

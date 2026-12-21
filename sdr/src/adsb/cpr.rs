@@ -163,8 +163,7 @@ pub fn decode_local(ref_lat: f64, ref_lon: f64, p: &Cpr) -> (f64, f64) {
     let d_lat = if p.odd { D_LAT_ODD } else { D_LAT_EVEN };
     let lat_frac = p.lat_frac();
 
-    let j = (ref_lat / d_lat).floor()
-        + (0.5 + modulo(ref_lat, d_lat) / d_lat - lat_frac).floor();
+    let j = (ref_lat / d_lat).floor() + (0.5 + modulo(ref_lat, d_lat) / d_lat - lat_frac).floor();
     let lat = d_lat * (j + lat_frac);
 
     let nl_v = nl(lat);
@@ -176,8 +175,7 @@ pub fn decode_local(ref_lat: f64, ref_lon: f64, p: &Cpr) -> (f64, f64) {
     let d_lon = 360.0 / ni;
     let lon_frac = p.lon_frac();
 
-    let m = (ref_lon / d_lon).floor()
-        + (0.5 + modulo(ref_lon, d_lon) / d_lon - lon_frac).floor();
+    let m = (ref_lon / d_lon).floor() + (0.5 + modulo(ref_lon, d_lon) / d_lon - lon_frac).floor();
     let mut lon = d_lon * (m + lon_frac);
     if lon >= 180.0 {
         lon -= 360.0;
@@ -230,7 +228,9 @@ impl Tracker {
             (Some(e), Some(o)) => decode_global(&e, &o, slot.seq_odd > slot.seq_even),
             // Only one format so far — fall back to a local fix if this
             // aircraft already had a global one to anchor against.
-            _ => slot.last_fix.map(|(rlat, rlon)| decode_local(rlat, rlon, &cpr)),
+            _ => slot
+                .last_fix
+                .map(|(rlat, rlon)| decode_local(rlat, rlon, &cpr)),
         };
 
         if let Some(f) = fix {
@@ -267,7 +267,10 @@ mod tests {
     #[test]
     fn reference_pair_is_valid() {
         for h in [EVEN_HEX, ODD_HEX] {
-            assert!(Frame::parse(&from_hex(h).unwrap()).is_some(), "{h} failed CRC");
+            assert!(
+                Frame::parse(&from_hex(h).unwrap()).is_some(),
+                "{h} failed CRC"
+            );
         }
     }
 
