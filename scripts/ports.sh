@@ -11,7 +11,7 @@ if ioreg -p IOUSB -w0 -l 2>/dev/null | grep -q '"USB Product Name" = "ESP32_S2"'
 fi
 
 # Our own app firmware's CDC identity: VID 0x303A, PID 0x4001, product string
-# set in sniffer/src/usb.rs. Distinct PID so it can never be confused
+# set in sniffer/src/cdc.rs. Distinct PID so it can never be confused
 # with the ROM loader above.
 # macOS rewrites '-' to '_' in "USB Product Name" but keeps the literal string in
 # "kUSBProductString", and which one is populated changes during enumeration.
@@ -78,7 +78,7 @@ elif [ "$app_present" -eq 1 ]; then
   echo
   echo "  A '#' status line every ~2s means the firmware is alive. Read it as:"
   echo "    seen=0            promiscuous callback never fires (the known no-op)"
-  echo "    seen>0, mgmt=0    radio fine, dot11::parse_mgmt rejects everything"
+  echo "    seen>0, mgmt=0    radio fine, MgmtFrame::parse rejects everything"
   echo "    drop climbing     writer is the bottleneck"
   echo
   echo "  To reflash: hold BOOT, tap RESET, release BOOT."

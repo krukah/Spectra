@@ -29,7 +29,7 @@ The "external chip sniffs Wi-Fi → UART → Flipper displays" architecture only
 └───────────────────────────────┘   + GND     └──────────────────────────┘
         no_std · esp-radio · embassy               furi_hal_serial
               │
-              │ USB CDC-ACM over the devboard's own USB-C (src/usb.rs)
+              │ USB CDC-ACM over the devboard's own USB-C (src/cdc.rs)
               ▼
       /dev/cu.usbmodem*  — same records, plus '#' status lines
       host-side debug path; needs no Flipper and no USB-TTL adapter
@@ -48,18 +48,19 @@ spectra/
 │   ├── Cargo.toml         #  pinned by esp-generate 1.3.0; builds as committed
 │   ├── .cargo/config.toml #  target + build-std + espflash runner
 │   └── src/
-│       ├── dot11.rs       #  802.11 mgmt-frame parser  (pure core, unit-tested)
-│       ├── protocol.rs    #  wire format + status line (pure core, unit-tested)
-│       ├── sniffer.rs     #  promiscuous callback → static channel + counters
-│       ├── usb.rs         #  USB CDC-ACM on the S2's OTG peripheral
+│       ├── dot11/         #  802.11 mgmt-frame parser  (pure core, unit-tested)
+│       ├── protocol/      #  wire format + status line (pure core, unit-tested)
+│       ├── capture.rs     #  promiscuous callback → static channel + counters
+│       ├── cdc.rs         #  USB CDC-ACM on the S2's OTG peripheral
+│       ├── writer.rs      #  drains the channel to UART + USB
 │       └── main.rs        #  esp-rtos + radio bring-up, writer task
 ├── dashboard/             # host-side live TUI (Rust, std) — see its README
 │   └── src/
-│       ├── record.rs      #  parse one record line     (pure, total, tested)
-│       ├── state.rs       #  aggregate networks/clients (pure, time injected)
+│       ├── line.rs        #  parse one record line     (pure, total, tested)
+│       ├── dashboard.rs   #  aggregate networks/clients (pure, time injected)
 │       ├── oui.rs         #  MAC prefix → vendor, randomized-MAC detection
-│       ├── source.rs      #  serial / stdin / capture replay
-│       └── ui.rs          #  ratatui rendering
+│       ├── input.rs       #  serial / stdin / capture replay
+│       └── app/ui.rs      #  ratatui rendering
 ├── flipper/               # Flipper-side receiver/display — see its README
 └── scripts/
     ├── ports.sh       #  name the attached serial port (Flipper vs ESP32)
@@ -78,7 +79,7 @@ SDR hands you raw complex samples and you own everything from the antenna up.
 The tab-separated record format and the counter discipline are shared
 deliberately, so the same shell pipelines work against both.
 
-`dot11.rs` and `protocol.rs` are dependency-free and carry host-runnable tests — they're the durable core. `sniffer.rs`/`main.rs` are the integration layer; the init boilerplate is version-sensitive and flagged inline.
+`dot11/` and `protocol/` are dependency-free and carry host-runnable tests — they're the durable core. `capture.rs`/`writer.rs`/`main.rs` are the integration layer; the init boilerplate is version-sensitive and flagged inline.
 
 ## The stack has moved — two things to know
 
@@ -89,9 +90,9 @@ The firmware crate is generated, pinned, and **building** — `Cargo.toml`/`Carg
 
 ## ⚠ Caveats I won't bury
 
-- **~~Promiscuous mode may be a no-op~~ — resolved, it works.** This was the project's largest standing risk: promiscuous capture has a runtime history of silently doing nothing on esp-wifi/esp-radio (the `queue_msg_waiting()` blocker — [esp-hal#1603](https://github.com/esp-rs/esp-hal/issues/1603); [esp32-phantom](https://github.com/gemesa/esp32-phantom) hit it on plain ESP32). Measured on an ESP32-S2 devboard with esp-radio 0.18: **~270 packets/sec reaching the callback, ~245/sec parsing as management frames, zero drops**, across beacons, probe responses and probe requests. The `sniffer` feature does what it implies. The counters in `sniffer.rs` are permanent, so you can re-confirm this on your own hardware in two seconds rather than trusting this paragraph.
+- **~~Promiscuous mode may be a no-op~~ — resolved, it works.** This was the project's largest standing risk: promiscuous capture has a runtime history of silently doing nothing on esp-wifi/esp-radio (the `queue_msg_waiting()` blocker — [esp-hal#1603](https://github.com/esp-rs/esp-hal/issues/1603); [esp32-phantom](https://github.com/gemesa/esp32-phantom) hit it on plain ESP32). Measured on an ESP32-S2 devboard with esp-radio 0.18: **~270 packets/sec reaching the callback, ~245/sec parsing as management frames, zero drops**, across beacons, probe responses and probe requests. The `sniffer` feature does what it implies. The counters in `capture.rs` are permanent, so you can re-confirm this on your own hardware in two seconds rather than trusting this paragraph.
 - **The devboard's UART GPIOs** are **GPIO43 (`TXD0`) → Flipper pin 14** and **GPIO44 (`RXD0`) ← Flipper pin 13** — confirmed against the official pinout, the WROVER datasheet, and Flipper firmware ([details](sniffer/README.md#pinout)). That pair is also the ROM boot console, so the Flipper sees the ESP boot log at reset.
-- **`espflash monitor` still shows nothing over the devboard's USB-C** — the ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0, i.e. the Flipper header pins. The firmware works around this by bringing up **its own USB CDC-ACM** (`src/usb.rs`) on the S2's OTG peripheral, so the board enumerates as a plain `/dev/cu.usbmodem*` and streams records and diagnostics over the cable that's already plugged in. `espflash monitor` remains silent regardless; use `./scripts/watch.sh` instead.
+- **`espflash monitor` still shows nothing over the devboard's USB-C** — the ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0, i.e. the Flipper header pins. The firmware works around this by bringing up **its own USB CDC-ACM** (`src/cdc.rs`) on the S2's OTG peripheral, so the board enumerates as a plain `/dev/cu.usbmodem*` and streams records and diagnostics over the cable that's already plugged in. `espflash monitor` remains silent regardless; use `./scripts/watch.sh` instead.
 - **Flashing custom firmware overwrites** the devboard's stock Black Magic / Marauder firmware. Restore it anytime with qFlipper.
 
 ## Prior art

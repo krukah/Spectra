@@ -87,19 +87,23 @@ DEVICE             VENDOR                 dBm  PROBES  REMEMBERS
 
 ```
 src/
-├── record.rs   parse one line          — pure, total, never fails
-├── state.rs    aggregate into tables   — pure, time injected
-├── oui.rs      MAC prefix → vendor     — pure
-├── source.rs   serial / stdin / replay — the only part touching the world
-├── ui.rs       drawing                 — kept thin
-└── main.rs     arg parsing, event loop, --dump
+├── line.rs       one line of the stream: record, status, or other — total, never fails
+├── obs.rs        one observed frame          kind.rs  its frame type
+├── status.rs     the firmware's # counters   mac.rs   a MAC address
+├── dashboard.rs  aggregate into two tables   network.rs, client.rs  their rows
+├── sort_key.rs   network table order
+├── oui.rs        MAC prefix → vendor
+├── input.rs      serial / stdin / replay — the only part touching the world
+├── cli.rs        argument parsing, cli_error.rs its failures
+├── app.rs        event loop; app/ui.rs drawing, app/dump.rs --dump
+└── main.rs       entry point
 ```
 
 Time is passed into `Dashboard::ingest` as `now_ms` rather than read from the clock, so aggregation is a pure function of its inputs and every test is deterministic.
 
 ## Tests
 
-**44 tests, no hardware required.**
+**50 tests, no hardware required.**
 
 `tests/capture.tsv` is eight seconds of real output from a devboard running `sniffer`. The unit tests use hand-written lines and prove internal consistency; the fixture tests prove the code survives what the hardware actually emits — every line of it parses, RSSI arrives as plausible negative dBm, hidden networks are kept, and locally administered BSSIDs are recognised.
 

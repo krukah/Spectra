@@ -5,7 +5,7 @@
 #   ./scripts/watch.sh /dev/cu.usbmodemflip_Xxxx1
 #   ./scripts/watch.sh -b 9600 <port>  # non-default baud
 #
-# Expected records (protocol.rs), tab-separated, one per observed frame:
+# Expected records (sniffer/src/protocol/), tab-separated, one per observed frame:
 #   B  aa:bb:cc:dd:ee:ff  aa:bb:cc:dd:ee:ff  -52  6  SomeNetwork
 #   ^ B beacon | R probe-response | Q probe-request | ? other
 #

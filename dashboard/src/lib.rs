@@ -1,16 +1,28 @@
 //! Live terminal dashboard for the Spectra Wi-Fi record stream.
 //!
-//! Split so that everything worth testing is testable without a terminal or a
-//! radio attached:
-//!
-//! - [`record`] — parsing one line. Pure, total, never fails.
-//! - [`state`] — aggregating lines into networks and clients. Pure, time injected.
-//! - [`oui`] — MAC prefix to manufacturer. Pure.
-//! - [`source`] — where lines come from. The only part that touches the world.
-//! - `ui` (binary only) — drawing. Kept thin, because it is the one piece a
-//!   test cannot meaningfully assert on.
+//! Everything worth testing runs without a terminal or a radio: parsing and
+//! aggregation are pure and take time as an argument. The README maps the files.
 
+pub mod client;
+pub mod dashboard;
+pub mod input;
+pub mod kind;
+pub mod line;
+pub mod mac;
+pub mod network;
+pub mod obs;
 pub mod oui;
-pub mod record;
-pub mod source;
-pub mod state;
+pub mod sort_key;
+pub mod status;
+
+pub use client::Client;
+pub use dashboard::Dashboard;
+pub use input::Input;
+pub use kind::Kind;
+pub use line::Line;
+pub use mac::Mac;
+pub use network::Network;
+pub use obs::Obs;
+pub use oui::Oui;
+pub use sort_key::SortKey;
+pub use status::Status;

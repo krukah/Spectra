@@ -14,8 +14,8 @@ name = "sdr"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1"
 rustfft = "6"
+thiserror = "2"
 
 # SoapySDR is OPTIONAL and off by default, on purpose.
 #

@@ -34,17 +34,17 @@ The esp-rs stack moved considerably, and several things that older guides (inclu
 - **`Sniffer` and `PromiscuousPkt` live in `esp_radio::wifi::sniffer::`**, not `esp_radio::wifi::`. `Sniffer` also carries a lifetime: `Sniffer<'_>`.
 - **`esp_radio::init()` is private now.** Radio bring-up is just `esp_radio::wifi::new(peripherals.WIFI, Default::default())` — two arguments, no separate init handle.
 - **`esp-hal-embassy` is gone from this stack.** `esp-rtos` provides both the preemptive scheduler the radio needs *and* the embassy time driver. Entry point is `#[esp_rtos::main]` returning `-> !`, and startup is `esp_rtos::start(timg0.timer0, sw_int.software_interrupt0)` — two arguments.
-- **`embassy-sync` is a direct dependency** (`sniffer.rs` uses its `Channel`). `esp-generate` does not add it.
+- **`embassy-sync` is a direct dependency** (`capture.rs` uses its `Channel`). `esp-generate` does not add it.
 - **embassy-executor 0.10 task functions return `Result<SpawnToken, SpawnError>`**, so spawning reads `spawner.spawn(uart_writer(uart).expect("task pool"))`.
 - `esp_alloc::heap_allocator!` must run before radio init — esp-radio allocates internally.
 
-Confirmed still true: `set_receive_cb` really does take a bare `fn(PromiscuousPkt<'_>)` function pointer, not a closure. The statics-only design in `sniffer.rs` is forced by the API, exactly as its module docs claim. `RxControlInfo.rssi` is `i32` on both `wifi_mac_version` variants, so `pkt.rx_cntl.rssi` is safe.
+Confirmed still true: `set_receive_cb` really does take a bare `fn(PromiscuousPkt<'_>)` function pointer, not a closure. The statics-only design in `capture.rs` is forced by the API, exactly as its module docs claim. `RxControlInfo.rssi` is `i32` on both `wifi_mac_version` variants, so `pkt.rx_cntl.rssi` is safe.
 
 ## 3. Smoke-test promiscuous mode BEFORE anything else
 
 Promiscuous capture has [a history of silently doing nothing](https://github.com/esp-rs/esp-hal/issues/1603) on this stack. The firmware answers this permanently — there is no longer any temporary debug code to add and remember to delete.
 
-`sniffer.rs` maintains three counters, and the writer task emits them over USB CDC as a `#`-prefixed status line every ~2 seconds of idle:
+`capture.rs` maintains three counters, and the writer task emits them over USB CDC as a `#`-prefixed status line every ~2 seconds of idle:
 
 ```
 # up=42s seen=1234 mgmt=56 drop=0 sent=56
@@ -55,7 +55,7 @@ Sit near any Wi-Fi and read it:
 | reading | meaning |
 |---|---|
 | `seen=0`, not moving | the callback is **never firing** — the known runtime blocker |
-| `seen` climbing, `mgmt=0` | radio path is fine; `dot11::parse_mgmt` rejects everything (parser bug) |
+| `seen` climbing, `mgmt=0` | radio path is fine; `MgmtFrame::parse` rejects everything (parser bug) |
 | `mgmt` and `sent` both climbing | working end to end |
 | `drop` climbing | writer is the bottleneck; the `FRAMES` channel is overflowing |
 
@@ -65,7 +65,7 @@ If `seen` stays at zero, pin a version where the blocker is fixed or fall back t
 
 ### Reading the stream
 
-The board brings up **its own USB CDC-ACM** (`src/usb.rs`), so the short answer is:
+The board brings up **its own USB CDC-ACM** (`src/cdc.rs`), so the short answer is:
 
 ```bash
 ./scripts/watch.sh          # auto-picks the port
@@ -77,7 +77,7 @@ No Flipper, no microSD, no USB-TTL adapter. `scripts/ports.sh` will confirm the 
 
 The ESP32-S2 has no USB-Serial-JTAG peripheral — only USB OTG. `esp-println` knows this: with the default `auto` feature it buckets the S2 under "models that only have UART" and writes straight to the **UART0 TX FIFO**, which on this board is GPIO43/44 — the *Flipper header pins*, not the USB-C port. The ROM bootloader's USB CDC device disappears the moment your app starts, so `cargo run --release` will flash successfully and then monitor silence.
 
-That silence used to look exactly like "promiscuous mode is a no-op," which is the one failure the smoke test exists to distinguish. **This is what `src/usb.rs` was written to fix** — the CDC port is a separate peripheral from `esp-println`'s UART0 fallback, so status lines arrive over USB-C even though `espflash monitor` stays dark.
+That silence used to look exactly like "promiscuous mode is a no-op," which is the one failure the smoke test exists to distinguish. **This is what `src/cdc.rs` was written to fix** — the CDC port is a separate peripheral from `esp-println`'s UART0 fallback, so status lines arrive over USB-C even though `espflash monitor` stays dark.
 
 The three ways to read the board, in order of friction:
 
@@ -133,7 +133,7 @@ Then seat the devboard on the Flipper for the UART display path.
 
 ## 5. Run the pure-logic tests on your host
 
-`dot11.rs` and `protocol.rs` are `core`-only and unit-tested, so they run under plain stable Rust with no espup involved:
+`dot11/` and `protocol/` are `core`-only and unit-tested, so they run under plain stable Rust with no espup involved:
 
 ```bash
 ../scripts/core.sh
@@ -159,4 +159,4 @@ The devboard also brings **GPIO17/GPIO18** out to header pins **16/15**, which a
 
 - **Channel hopping** — currently single-channel. Rotate 1..=13 on a timer via the controller's set-channel API to see every network.
 - **Binary framing** — the ASCII protocol is easy to debug; switch to COBS if you want robust binary records.
-- **Data/EAPOL frames** — the parser only does mgmt frames today; extend `dot11.rs` for more.
+- **Data/EAPOL frames** — the parser only does mgmt frames today; extend `dot11/` for more.
