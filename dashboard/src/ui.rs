@@ -84,7 +84,12 @@ fn draw_header(f: &mut Frame, area: Rect, app: &App) {
         };
         spans.push(Span::raw("   "));
         spans.push(Span::styled(
-            format!("board up {}  seen {}  mgmt {}", age(s.up_secs * 1000), s.seen, s.mgmt),
+            format!(
+                "board up {}  seen {}  mgmt {}",
+                age(s.up_secs * 1000),
+                s.seen,
+                s.mgmt
+            ),
             Style::new().fg(Color::DarkGray),
         ));
         spans.push(Span::raw("  "));
@@ -202,7 +207,10 @@ fn draw_clients(f: &mut Frame, area: Rect, app: &App) {
         .take(area.height.saturating_sub(3) as usize)
         .map(|c| {
             let known = if c.known_ssids.is_empty() {
-                Span::styled("(broadcast only)", Style::new().fg(Color::DarkGray).italic())
+                Span::styled(
+                    "(broadcast only)",
+                    Style::new().fg(Color::DarkGray).italic(),
+                )
             } else {
                 Span::styled(
                     c.known_ssids.iter().cloned().collect::<Vec<_>>().join(", "),
@@ -220,8 +228,15 @@ fn draw_clients(f: &mut Frame, area: Rect, app: &App) {
         })
         .collect();
 
-    let header = Row::new(vec!["DEVICE", "VENDOR", "dBm", "PROBES", "REMEMBERS", "AGE"])
-        .style(Style::new().fg(Color::Black).bg(Color::Magenta).bold());
+    let header = Row::new(vec![
+        "DEVICE",
+        "VENDOR",
+        "dBm",
+        "PROBES",
+        "REMEMBERS",
+        "AGE",
+    ])
+    .style(Style::new().fg(Color::Black).bg(Color::Magenta).bold());
 
     let table = Table::new(
         rows,
@@ -235,10 +250,7 @@ fn draw_clients(f: &mut Frame, area: Rect, app: &App) {
         ],
     )
     .header(header)
-    .block(
-        Block::bordered()
-            .title(format!(" clients — {} seen ", app.dash.clients.len())),
-    );
+    .block(Block::bordered().title(format!(" clients — {} seen ", app.dash.clients.len())));
 
     f.render_widget(table, area);
 }
@@ -308,7 +320,15 @@ mod tests {
     #[test]
     fn draws_at_any_terminal_size() {
         let app = populated_app();
-        for (w, h) in [(200, 60), (120, 40), (80, 24), (60, 20), (40, 12), (20, 6), (8, 3)] {
+        for (w, h) in [
+            (200, 60),
+            (120, 40),
+            (80, 24),
+            (60, 20),
+            (40, 12),
+            (20, 6),
+            (8, 3),
+        ] {
             let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
             term.draw(|f| draw(f, &app))
                 .unwrap_or_else(|e| panic!("draw failed at {w}x{h}: {e}"));
@@ -344,7 +364,10 @@ mod tests {
         assert!(text.contains("Brighton Admin"), "SSID missing from render");
         assert!(text.contains("<hidden>"), "hidden network missing");
         assert!(text.contains("2 networks"), "network count missing");
-        assert!(text.contains("HomeWiFi"), "client's remembered SSID missing");
+        assert!(
+            text.contains("HomeWiFi"),
+            "client's remembered SSID missing"
+        );
         assert!(text.contains("drop 7"), "firmware drop counter missing");
     }
 
@@ -374,7 +397,10 @@ mod tests {
         assert_eq!(signal_bar(0, 10).chars().count(), 10);
         let strong = signal_bar(-35, 10).matches('█').count();
         let weak = signal_bar(-90, 10).matches('█').count();
-        assert!(strong > weak, "stronger signal must fill more: {strong} vs {weak}");
+        assert!(
+            strong > weak,
+            "stronger signal must fill more: {strong} vs {weak}"
+        );
     }
 
     #[test]

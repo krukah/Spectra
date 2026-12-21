@@ -182,7 +182,8 @@ mod tests {
         let mut path = std::env::temp_dir();
         path.push("flips_dash_utf8_test.tsv");
         let mut f = File::create(&path).unwrap();
-        f.write_all(&[0xFF, 0xFE, b'j', b'u', b'n', b'k', b'\n']).unwrap();
+        f.write_all(&[0xFF, 0xFE, b'j', b'u', b'n', b'k', b'\n'])
+            .unwrap();
         f.write_all(b"B\t00:11:22:33:44:55\t00:11:22:33:44:55\t-52\t6\tA\n")
             .unwrap();
         drop(f);

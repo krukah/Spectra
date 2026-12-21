@@ -92,7 +92,9 @@ fn sorting_by_signal_is_monotonic() {
 fn filtering_narrows_results() {
     let d = loaded();
     let all = d.sorted_networks(SortKey::Rssi, "").len();
-    let none = d.sorted_networks(SortKey::Rssi, "zzz-no-such-network").len();
+    let none = d
+        .sorted_networks(SortKey::Rssi, "zzz-no-such-network")
+        .len();
     assert_eq!(none, 0);
     assert!(all > none);
 }

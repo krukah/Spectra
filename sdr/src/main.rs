@@ -150,7 +150,11 @@ fn open_source(o: &Opts) -> Result<Box<dyn IqSource>> {
         "synthetic" => Ok(Box::new(SyntheticSource::demo())),
         "file" => {
             let path = arg.context("file source needs a path: --source file:PATH")?;
-            Ok(Box::new(FileSource::open(path, o.rate * 1e6, o.freq * 1e6)?))
+            Ok(Box::new(FileSource::open(
+                path,
+                o.rate * 1e6,
+                o.freq * 1e6,
+            )?))
         }
         "soapy" => {
             #[cfg(feature = "soapy")]
@@ -298,10 +302,7 @@ fn cmd_waterfall(o: &Opts) -> Result<()> {
     let mut buf = vec![Iq::default(); o.fft];
     let mut bins = Vec::new();
 
-    eprintln!(
-        "{}",
-        record::format_header(&src.describe(), rate, center)
-    );
+    eprintln!("{}", record::format_header(&src.describe(), rate, center));
     eprintln!("{}", wf.axis(rate, center));
 
     let started = Instant::now();
@@ -337,6 +338,13 @@ fn cmd_info() -> Result<()> {
     );
     println!("adsb center:   {:.3} MHz", adsb::CENTER_FREQ / 1e6);
     println!("adsb rate:     {:.3} Msps", adsb::SAMPLE_RATE / 1e6);
-    println!("sources:       synthetic, file:PATH{}", if cfg!(feature = "soapy") { ", soapy[:ARGS]" } else { "" });
+    println!(
+        "sources:       synthetic, file:PATH{}",
+        if cfg!(feature = "soapy") {
+            ", soapy[:ARGS]"
+        } else {
+            ""
+        }
+    );
     Ok(())
 }

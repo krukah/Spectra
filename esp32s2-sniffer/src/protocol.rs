@@ -119,7 +119,11 @@ fn write_ssid(w: &mut ByteWriter, ssid: &[u8]) -> fmt::Result {
         return w.write_str("<hidden>");
     }
     for &b in ssid {
-        let c = if (0x20..=0x7e).contains(&b) { b as char } else { '.' };
+        let c = if (0x20..=0x7e).contains(&b) {
+            b as char
+        } else {
+            '.'
+        };
         w.write_char(c)?;
     }
     Ok(())

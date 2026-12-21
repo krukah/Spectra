@@ -129,8 +129,7 @@ impl Frame {
         // formats overlay it onto the parity, which needs a candidate list to
         // recover — deliberately out of scope here.
         if (df == 17 || df == 18) && raw.len() == 14 {
-            frame.icao =
-                Some(((raw[1] as u32) << 16) | ((raw[2] as u32) << 8) | raw[3] as u32);
+            frame.icao = Some(((raw[1] as u32) << 16) | ((raw[2] as u32) << 8) | raw[3] as u32);
 
             let me = &raw[4..11];
             let tc = me[0] >> 3;
@@ -258,7 +257,11 @@ mod tests {
             for bit in 0..8 {
                 let mut bad = msg.clone();
                 bad[byte] ^= 1 << bit;
-                assert_ne!(crc(&bad), 0, "flipping byte {byte} bit {bit} went undetected");
+                assert_ne!(
+                    crc(&bad),
+                    0,
+                    "flipping byte {byte} bit {bit} went undetected"
+                );
             }
         }
     }
