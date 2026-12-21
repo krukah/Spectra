@@ -1,18 +1,12 @@
-//! Layer 5: seeing the spectrum.
-//!
-//! A waterfall is one FFT per row, rendered as colour, stacked over time. There
-//! is nothing more to it — which is exactly why building one is the fastest way
-//! to make "sample rate *is* bandwidth" stop being an abstract claim. Tune to a
-//! frequency, watch a 2 MHz-wide slice of the radio spectrum scroll past, and
-//! the relationship becomes obvious.
-//!
-//! Renders to the terminal with xterm-256 colour so it needs no GUI toolkit.
+//! Layer 5: seeing the spectrum. One FFT per row, rendered as xterm-256 colour
+//! and stacked over time, so it needs no GUI toolkit.
 
 /// Dark blue → cyan → green → yellow → red → white, as xterm-256 indices.
 const PALETTE: [u8; 20] = [
     16, 17, 18, 19, 20, 21, 26, 31, 37, 42, 47, 82, 154, 190, 226, 220, 208, 202, 196, 231,
 ];
 
+/// A terminal waterfall that rescales its colour range to what is present.
 pub struct Waterfall {
     width: usize,
     color: bool,
@@ -32,21 +26,15 @@ impl Waterfall {
         }
     }
 
-    /// Adapt the colour range to what is actually present.
-    ///
-    /// Without this every row is either black or saturated, because absolute dB
-    /// levels depend entirely on gain settings that vary by orders of magnitude
-    /// between devices. Tracking percentiles per row makes the display
-    /// self-calibrating.
+    /// Track the 20th and 99.5th percentiles per row, so the display calibrates
+    /// itself whatever the device's gain does to absolute dB levels.
     pub fn autoscale(&mut self, bins: &[f32]) {
         let mut sorted: Vec<f32> = bins.iter().copied().filter(|v| v.is_finite()).collect();
         if sorted.is_empty() {
             return;
         }
-        sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        let pct = |p: f32| sorted[((sorted.len() - 1) as f32 * p) as usize];
-        // 20th percentile is a good proxy for the noise floor; 99.5th keeps a
-        // single strong carrier from flattening everything else.
+        sorted.sort_by(f32::total_cmp);
+        let pct = |p: f32| sorted[Self::index(p * Self::real(sorted.len() - 1))];
         let lo = pct(0.20);
         let hi = pct(0.995).max(lo + 6.0);
         // Smooth so the display does not flicker between rows.
@@ -54,11 +42,8 @@ impl Waterfall {
         self.ceiling = self.ceiling * 0.8 + hi * 0.2;
     }
 
-    /// Render one FFT result as a single terminal line.
-    ///
-    /// Bins are reduced to the display width by taking the **maximum** of each
-    /// group, not the mean: a narrow carrier occupying one bin out of thirty
-    /// must stay visible rather than being averaged into the noise.
+    /// Render one FFT result as a terminal line, reducing bins to the width by
+    /// maximum, not mean, so a one-bin carrier stays visible.
     pub fn render_row(&self, bins: &[f32]) -> String {
         if bins.is_empty() {
             return String::new();
@@ -68,19 +53,19 @@ impl Waterfall {
 
         for x in 0..self.width {
             let start = x * bins.len() / self.width;
-            let end = (((x + 1) * bins.len()) / self.width)
-                .max(start + 1)
-                .min(bins.len());
+            let end = (((x + 1) * bins.len()) / self.width).max(start + 1).min(bins.len());
             let peak = bins[start..end].iter().copied().fold(f32::MIN, f32::max);
 
             let t = ((peak - self.floor) / span).clamp(0.0, 1.0);
             if self.color {
-                let idx = PALETTE[(t * (PALETTE.len() - 1) as f32).round() as usize];
-                out.push_str(&format!("\x1b[38;5;{idx}m\u{2588}"));
+                let idx = PALETTE[Self::index((t * Self::real(PALETTE.len() - 1)).round())];
+                out.push_str("\x1b[38;5;");
+                out.push_str(&idx.to_string());
+                out.push_str("m\u{2588}");
             } else {
                 const RAMP: &[u8] = b" .:-=+*#%@";
-                let c = RAMP[(t * (RAMP.len() - 1) as f32).round() as usize];
-                out.push(c as char);
+                let c = RAMP[Self::index((t * Self::real(RAMP.len() - 1)).round())];
+                out.push(char::from(c));
             }
         }
         if self.color {
@@ -97,14 +82,24 @@ impl Waterfall {
         let left = format!("{lo:.3}");
         let center = format!("{mid:.3} MHz");
         let right = format!("{hi:.3}");
-        let pad = self
-            .width
-            .saturating_sub(left.len() + center.len() + right.len());
-        format!(
-            "{left}{}{center}{}{right}",
-            " ".repeat(pad / 2),
-            " ".repeat(pad - pad / 2)
-        )
+        let pad = self.width.saturating_sub(left.len() + center.len() + right.len());
+        format!("{left}{}{center}{}{right}", " ".repeat(pad / 2), " ".repeat(pad - pad / 2))
+    }
+
+    /// A table length as a scale factor.
+    #[expect(clippy::cast_precision_loss, reason = "display tables and bin counts are far below 2^24")]
+    fn real(n: usize) -> f32 {
+        n as f32
+    }
+
+    /// A non-negative position within a table, truncated to its slot.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "callers pass t in [0, 1] times the last index"
+    )]
+    fn index(x: f32) -> usize {
+        x as usize
     }
 }
 
@@ -115,7 +110,7 @@ mod tests {
     #[test]
     fn row_is_exactly_display_width() {
         let wf = Waterfall::new(64, false);
-        let bins: Vec<f32> = (0..1024).map(|i| -90.0 + (i % 50) as f32).collect();
+        let bins: Vec<f32> = (0..1024_u16).map(|i| -90.0 + f32::from(i % 50)).collect();
         assert_eq!(wf.render_row(&bins).chars().count(), 64);
     }
 
@@ -127,10 +122,7 @@ mod tests {
         let mut wf = Waterfall::new(32, false);
         wf.autoscale(&bins);
         let row = wf.render_row(&bins);
-        assert!(
-            row.chars().any(|c| c != ' ' && c != '.'),
-            "carrier vanished: {row:?}"
-        );
+        assert!(row.chars().any(|c| c != ' ' && c != '.'), "carrier vanished: {row:?}");
     }
 
     #[test]

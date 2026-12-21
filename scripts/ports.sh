@@ -11,7 +11,7 @@ if ioreg -p IOUSB -w0 -l 2>/dev/null | grep -q '"USB Product Name" = "ESP32_S2"'
 fi
 
 # Our own app firmware's CDC identity: VID 0x303A, PID 0x4001, product string
-# set in sniffer/src/usb.rs. Distinct PID so it can never be confused
+# set in sniffer/src/cdc.rs. Distinct PID so it can never be confused
 # with the ROM loader above.
 # macOS rewrites '-' to '_' in "USB Product Name" but keeps the literal string in
 # "kUSBProductString", and which one is populated changes during enumeration.
@@ -26,7 +26,7 @@ echo "== serial ports =="
 found=0
 for p in $(find /dev -maxdepth 1 -name 'cu.*' 2>/dev/null | sort); do
   case "$p" in
-    *Bluetooth*|*debug-console*) continue ;;
+    *Bluetooth* | *debug-console*) continue ;;
   esac
   found=1
   case "$p" in
@@ -35,12 +35,14 @@ for p in $(find /dev -maxdepth 1 -name 'cu.*' 2>/dev/null | sort); do
     *usbmodemflip_*)
       echo "  $p"
       echo "      -> Flipper Zero itself (STM32). qFlipper / Flipper CLI talk here."
-      echo "         Also the endpoint when GPIO -> USB-UART Bridge is running." ;;
+      echo "         Also the endpoint when GPIO -> USB-UART Bridge is running."
+      ;;
     *blackmagic*)
       echo "  $p"
       echo "      -> devboard running STOCK Black Magic firmware."
       echo "         Not flashable as-is: its CDC ignores DTR/RTS reset-to-bootloader."
-      echo "         Hold BOOT, tap RESET, release BOOT to reach the ROM loader." ;;
+      echo "         Hold BOOT, tap RESET, release BOOT to reach the ROM loader."
+      ;;
     *usbmodem*)
       echo "  $p"
       if [ "$app_present" -eq 1 ]; then
@@ -51,10 +53,12 @@ for p in $(find /dev -maxdepth 1 -name 'cu.*' 2>/dev/null | sort); do
         echo "      -> ESP32-S2 ROM BOOTLOADER (download mode). Flash here, now."
       else
         echo "      -> unrecognised usbmodem device; could be other app firmware."
-      fi ;;
+      fi
+      ;;
     *)
       echo "  $p"
-      echo "      -> unknown serial device." ;;
+      echo "      -> unknown serial device."
+      ;;
   esac
 done
 [ "$found" -eq 1 ] || echo "  (none — nothing plugged in, cable is charge-only, or board is not powered)"
@@ -74,7 +78,7 @@ elif [ "$app_present" -eq 1 ]; then
   echo
   echo "  A '#' status line every ~2s means the firmware is alive. Read it as:"
   echo "    seen=0            promiscuous callback never fires (the known no-op)"
-  echo "    seen>0, mgmt=0    radio fine, dot11::parse_mgmt rejects everything"
+  echo "    seen>0, mgmt=0    radio fine, MgmtFrame::parse rejects everything"
   echo "    drop climbing     writer is the bottleneck"
   echo
   echo "  To reflash: hold BOOT, tap RESET, release BOOT."

@@ -9,12 +9,12 @@ Sibling to [`sniffer`](../sniffer). That project sniffs 2.4 GHz Wi-Fi with the r
 ## The layer map
 
 ```
-Layer 0  hardware transport   SoapySDR                  source.rs   (feature "soapy")
-Layer 1  IQ sample stream     Complex<f32>              lib.rs      (type Iq)
-Layer 2  DSP primitives       window, FFT, magnitude    dsp.rs
+Layer 0  hardware transport   SoapySDR                  source/     (feature "soapy")
+Layer 1  IQ sample stream     Complex<f32>              iq.rs       (type Iq)
+Layer 2  DSP primitives       window, FFT, magnitude    dsp/
 Layer 3  flowgraph/scheduler  — not used, see below
 Layer 4  protocol decode      preamble, PPM, CRC        adsb/
-Layer 5  transport + display  records, waterfall        record.rs, waterfall.rs
+Layer 5  transport + display  records, waterfall        Frame::record, Stats::status, waterfall.rs
 ```
 
 On the ESP32, the radio and MAC handed us parsed bytes and we only ever wrote layers 4 and 5. Here we own the whole chain.
@@ -38,7 +38,7 @@ It is deliberately absent here. A plain `while` loop over `source.read()` teache
 ## Quick start (no radio needed)
 
 ```bash
-cargo test                      # 26 tests, no hardware
+cargo test                      # 36 tests, no hardware
 cargo build --release
 
 # Decode Mode S messages from hex — pure Layer 4, instant
@@ -59,7 +59,7 @@ cargo build --release
 
 ## Output format
 
-Same shape as the firmware's `protocol.rs`, so the same shell pipelines work:
+Same shape as the firmware's `protocol/`, so the same shell pipelines work:
 
 ```
 A   <ICAO>   <DF>  <TC>  <CALLSIGN>  <ALT_FT>  <LAT>     <LON>
@@ -94,7 +94,7 @@ cargo build --release --features soapy
 ./target/release/sdr waterfall --source soapy --freq 100.1 --rate 2.0
 ```
 
-> **Unverified.** SoapySDR is not installed on the machine this was written on, so `SoapySource` has never been compiled — not even type-checked. Expect to fix a signature or two on first build. Everything else in this crate is tested.
+> **Untested against hardware.** `SoapySource` builds and passes clippy against SoapySDR 0.9, but has never been run with a dongle attached. Everything else in this crate is tested.
 
 You will also want an antenna. The stubby one bundled with a dongle will pick up strong aircraft within a few miles; 1090 MHz wants roughly a 69 mm quarter-wave element.
 
@@ -125,7 +125,7 @@ Consequences worth knowing:
 
 - **The first position message from an aircraft never yields a coordinate.** You need its opposite format too. That is why the example above shows a position record with `-` for lat/lon.
 - **The fix belongs to the more recent of the pair.** Decoding the canonical example with the even frame newer gives 52.25720, 3.91937; with the odd newer, 52.26578, 3.93891 — about 1.6 km apart, because the aircraft moved between transmissions. Both are correct; they are different instants.
-- **`decode_local` will lie to you** if the reference position is more than ~180 NM away. It returns a confidently wrong coordinate rather than an error, so it is only used once a global fix has anchored the aircraft.
+- **`Cpr::decode_local` will lie to you** if the reference position is more than ~180 NM away. It returns a confidently wrong coordinate rather than an error, so it is only used once a global fix has anchored the aircraft.
 
 ## Next steps
 

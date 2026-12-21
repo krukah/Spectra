@@ -9,15 +9,15 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/src"
-cat > "$WORK/Cargo.toml" <<'EOF'
+cat >"$WORK/Cargo.toml" <<'EOF'
 [package]
 name = "harness"
 version = "0.0.0"
-edition = "2021"
+edition = "2024"
 EOF
 
-cp "$SRC/dot11.rs" "$SRC/protocol.rs" "$WORK/src/"
-cat > "$WORK/src/lib.rs" <<'EOF'
+cp -R "$SRC/dot11" "$SRC/protocol" "$WORK/src/"
+cat >"$WORK/src/lib.rs" <<'EOF'
 pub mod dot11;
 pub mod protocol;
 EOF

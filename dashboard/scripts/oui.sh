@@ -23,7 +23,7 @@ echo "fetching $URL"
 curl -fsSL -A "dashboard/0.1 (+https://github.com/)" "$URL" -o "$TMP"
 
 # Sanity-check before overwriting: an error page is a valid HTTP 200 body.
-lines=$(wc -l < "$TMP" | tr -d ' ')
+lines=$(wc -l <"$TMP" | tr -d ' ')
 if [ "$lines" -lt 1000 ]; then
   echo "refusing to install: only $lines lines, that is not the registry" >&2
   head -3 "$TMP" >&2
