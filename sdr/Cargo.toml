@@ -1,16 +1,16 @@
 [package]
-name = "flips-sdr"
+name = "sdr"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 description = "Software-defined radio receiver scaffold: IQ source abstraction, FFT waterfall, ADS-B decoder"
 
 [lib]
-name = "flips_sdr"
+name = "sdr"
 path = "src/lib.rs"
 
 [[bin]]
-name = "flips-sdr"
+name = "sdr"
 path = "src/main.rs"
 
 [dependencies]

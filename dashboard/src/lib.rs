@@ -1,4 +1,4 @@
-//! Live terminal dashboard for the `flips` Wi-Fi record stream.
+//! Live terminal dashboard for the Spectra Wi-Fi record stream.
 //!
 //! Split so that everything worth testing is testable without a terminal or a
 //! radio attached:

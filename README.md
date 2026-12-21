@@ -1,4 +1,4 @@
-# flips
+# Spectra
 
 A passive 2.4 GHz Wi-Fi management-frame sniffer for the **Flipper Zero + official Wi-Fi Devboard (ESP32-S2)**, written in bare-metal Rust. The ESP32-S2 captures beacons and probe requests in promiscuous mode, parses them, and streams compact records over UART to the Flipper, which acts purely as the display.
 
@@ -24,7 +24,7 @@ The "external chip sniffs Wi-Fi → UART → Flipper displays" architecture only
               ▼
 ┌───────────────────────────────┐    UART     ┌──────────────────────────┐
 │  Wi-Fi Devboard (ESP32-S2)    │  115200 8N1 │       Flipper Zero       │
-│  flips/esp32s2-sniffer (Rust) │────────────▶│  display .fap (C / Rust) │
+│  spectra/sniffer (Rust)       │────────────▶│  display .fap (C / Rust) │
 │  promiscuous → parse → frame  │  pins 13/14 │  renders each record     │
 └───────────────────────────────┘   + GND     └──────────────────────────┘
         no_std · esp-radio · embassy               furi_hal_serial
@@ -43,8 +43,8 @@ working sniffer and a dead one are indistinguishable from a laptop.
 ## Layout
 
 ```
-flips/
-├── esp32s2-sniffer/       # ESP32-S2 firmware (Rust, no_std) — see its README
+spectra/
+├── sniffer/               # ESP32-S2 firmware (Rust, no_std) — see its README
 │   ├── Cargo.toml         #  pinned by esp-generate 1.3.0; builds as committed
 │   ├── .cargo/config.toml #  target + build-std + espflash runner
 │   └── src/
@@ -60,11 +60,11 @@ flips/
 │       ├── oui.rs         #  MAC prefix → vendor, randomized-MAC detection
 │       ├── source.rs      #  serial / stdin / capture replay
 │       └── ui.rs          #  ratatui rendering
-├── flipper-app/           # Flipper-side receiver/display — see its README
+├── flipper/               # Flipper-side receiver/display — see its README
 └── scripts/
-    ├── whats-connected.sh #  name the attached serial port (Flipper vs ESP32)
-    ├── watch-uart.sh      #  read the record stream from whichever port is live
-    └── test-core.sh       #  run dot11/protocol tests on the host, no espup
+    ├── ports.sh       #  name the attached serial port (Flipper vs ESP32)
+    ├── watch.sh       #  read the record stream from whichever port is live
+    └── core.sh        #  run dot11/protocol tests on the host, no espup
 ```
 
 ## Sibling project: `sdr/`
@@ -83,15 +83,15 @@ deliberately, so the same shell pipelines work against both.
 ## The stack has moved — two things to know
 
 1. **`esp-wifi` was renamed to `esp-radio`** (now **0.18.0**), with a companion scheduler crate `esp-rtos`. The **sniffer API itself is unchanged** across the rename (`set_promiscuous_mode`, `set_receive_cb`, `PromiscuousPkt`) — but the crate name, the module path, the required features, and the whole init sequence all differ. `esp_radio::init()` is now private and `esp-hal-embassy` has been absorbed into `esp-rtos`.
-2. **`sniffer` is its own Cargo feature**, separate from `unstable`, and `esp-generate` won't add it for you. Without it, `interfaces.sniffer` doesn't exist. This and the rest of the version drift are catalogued in [`esp32s2-sniffer/README.md`](esp32s2-sniffer/README.md).
+2. **`sniffer` is its own Cargo feature**, separate from `unstable`, and `esp-generate` won't add it for you. Without it, `interfaces.sniffer` doesn't exist. This and the rest of the version drift are catalogued in [`sniffer/README.md`](sniffer/README.md).
 
 The firmware crate is generated, pinned, and **building** — `Cargo.toml`/`Cargo.lock` are committed, so there's no `esp-generate` step to run.
 
 ## ⚠ Caveats I won't bury
 
 - **~~Promiscuous mode may be a no-op~~ — resolved, it works.** This was the project's largest standing risk: promiscuous capture has a runtime history of silently doing nothing on esp-wifi/esp-radio (the `queue_msg_waiting()` blocker — [esp-hal#1603](https://github.com/esp-rs/esp-hal/issues/1603); [esp32-phantom](https://github.com/gemesa/esp32-phantom) hit it on plain ESP32). Measured on an ESP32-S2 devboard with esp-radio 0.18: **~270 packets/sec reaching the callback, ~245/sec parsing as management frames, zero drops**, across beacons, probe responses and probe requests. The `sniffer` feature does what it implies. The counters in `sniffer.rs` are permanent, so you can re-confirm this on your own hardware in two seconds rather than trusting this paragraph.
-- **The devboard's UART GPIOs** are **GPIO43 (`TXD0`) → Flipper pin 14** and **GPIO44 (`RXD0`) ← Flipper pin 13** — confirmed against the official pinout, the WROVER datasheet, and Flipper firmware ([details](esp32s2-sniffer/README.md#pinout)). That pair is also the ROM boot console, so the Flipper sees the ESP boot log at reset.
-- **`espflash monitor` still shows nothing over the devboard's USB-C** — the ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0, i.e. the Flipper header pins. The firmware works around this by bringing up **its own USB CDC-ACM** (`src/usb.rs`) on the S2's OTG peripheral, so the board enumerates as a plain `/dev/cu.usbmodem*` and streams records and diagnostics over the cable that's already plugged in. `espflash monitor` remains silent regardless; use `./scripts/watch-uart.sh` instead.
+- **The devboard's UART GPIOs** are **GPIO43 (`TXD0`) → Flipper pin 14** and **GPIO44 (`RXD0`) ← Flipper pin 13** — confirmed against the official pinout, the WROVER datasheet, and Flipper firmware ([details](sniffer/README.md#pinout)). That pair is also the ROM boot console, so the Flipper sees the ESP boot log at reset.
+- **`espflash monitor` still shows nothing over the devboard's USB-C** — the ESP32-S2 has no USB-Serial-JTAG peripheral, so `esp-println` falls back to UART0, i.e. the Flipper header pins. The firmware works around this by bringing up **its own USB CDC-ACM** (`src/usb.rs`) on the S2's OTG peripheral, so the board enumerates as a plain `/dev/cu.usbmodem*` and streams records and diagnostics over the cable that's already plugged in. `espflash monitor` remains silent regardless; use `./scripts/watch.sh` instead.
 - **Flashing custom firmware overwrites** the devboard's stock Black Magic / Marauder firmware. Restore it anytime with qFlipper.
 
 ## Prior art

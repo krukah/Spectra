@@ -1,12 +1,12 @@
 [package]
-name = "flips-dash"
+name = "dashboard"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
-description = "Live terminal dashboard for the flips Wi-Fi record stream"
+description = "Live terminal dashboard for the Spectra Wi-Fi record stream"
 
 [[bin]]
-name = "flips-dash"
+name = "dashboard"
 path = "src/main.rs"
 
 [dependencies]

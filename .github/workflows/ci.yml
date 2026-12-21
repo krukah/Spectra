@@ -41,14 +41,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: scripts/test-core.sh
+      - run: scripts/core.sh
 
   firmware:
-    name: esp32s2-sniffer
+    name: sniffer
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: esp32s2-sniffer
+        working-directory: sniffer
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -56,11 +56,13 @@ jobs:
           components: rustfmt
       - run: cargo +stable fmt --check
       - uses: esp-rs/xtensa-toolchain@v1.6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           default: true
           buildtargets: esp32s2
           ldproxy: false
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: esp32s2-sniffer
+          workspaces: sniffer
       - run: cargo build --release --locked

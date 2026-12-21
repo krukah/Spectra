@@ -1,4 +1,4 @@
-# esp32s2-sniffer
+# Sniffer
 
 Bare-metal (`no_std`) Rust firmware for the **ESP32-S2** on the Flipper Wi-Fi Devboard. Captures 802.11 management frames in promiscuous mode and streams ASCII records to the Flipper over UART.
 
@@ -68,10 +68,10 @@ If `seen` stays at zero, pin a version where the blocker is fixed or fall back t
 The board brings up **its own USB CDC-ACM** (`src/usb.rs`), so the short answer is:
 
 ```bash
-./scripts/watch-uart.sh          # auto-picks the port
+./scripts/watch.sh          # auto-picks the port
 ```
 
-No Flipper, no microSD, no USB-TTL adapter. `scripts/whats-connected.sh` will confirm the port and identify the firmware by its `flips-sniffer` product string.
+No Flipper, no microSD, no USB-TTL adapter. `scripts/ports.sh` will confirm the port and identify the firmware by its `sniffer` product string.
 
 ### ⚠ `espflash monitor` will not show you this on an ESP32-S2
 
@@ -81,7 +81,7 @@ That silence used to look exactly like "promiscuous mode is a no-op," which is t
 
 The three ways to read the board, in order of friction:
 
-- **Its own USB CDC** (`./scripts/watch-uart.sh`) — nothing extra required. Use this.
+- **Its own USB CDC** (`./scripts/watch.sh`) — nothing extra required. Use this.
 - **Flipper as the bridge** — seat the devboard, plug USB-C into the *Flipper*, run `GPIO → USB-UART Bridge` (defaults to pins 13/14, this exact pair). The GPIO menu wants a microSD inserted, which is a hard stop if you don't have one.
 - **USB-TTL adapter** on header pins 13/14 + GND, 115200 8N1.
 
@@ -96,7 +96,7 @@ If it doesn't enter download mode on its own: hold **BOOT**, tap **RESET**, rele
 ```bash
 espflash flash --port /dev/cu.usbmodemNN --chip esp32s2 --no-stub \
   --before no-reset --after no-reset \
-  target/xtensa-esp32s2-none-elf/release/flips-sniffer
+  target/xtensa-esp32s2-none-elf/release/sniffer
 ```
 
 `cargo run --release` also works (`.cargo/config.toml` wires espflash as the runner) but it uses the default flags, and on this board those fail — see below.
@@ -109,7 +109,7 @@ This board has no USB-UART bridge chip, so espflash/esptool are talking to the R
 - **The ROM accepts roughly one connection per BOOT entry.** After any command finishes, the next connect fails with `No serial data received` until you physically re-enter download mode. Do everything you need in a *single* invocation, and pass `--after no-reset` if a follow-up command is coming.
 - **`esptool ... --after hard-reset` can hang the USB peripheral outright** — the device disappears from the bus entirely, not even re-enumerating as its application firmware. Recover by unplugging and replugging; a RESET tap alone may not do it.
 - **Entering download mode is physical.** Stock Black Magic firmware presents two CDC ports (`cu.usbmodemblackmagic1` / `...3`) and neither honours the DTR/RTS reset-to-bootloader handshake, so no `--before` strategy can get you there from software. Hold **BOOT**, tap **RESET**, release **BOOT**.
-- **Know the two USB identities.** Application firmware enumerates under its own name; the ROM bootloader is **VID `0x303A` / PID `0x0002`**, product string `ESP32_S2`, and shows up as a plain `/dev/cu.usbmodemNN`. `../scripts/whats-connected.sh` distinguishes them.
+- **Know the two USB identities.** Application firmware enumerates under its own name; the ROM bootloader is **VID `0x303A` / PID `0x0002`**, product string `ESP32_S2`, and shows up as a plain `/dev/cu.usbmodemNN`. `../scripts/ports.sh` distinguishes them.
 - **`Error while running FlashEnd command … Other (0x1)` is usually cosmetic.** Verified on hardware: `FlashEnd` runs *after* the image data has transferred, so the write has already landed. Two of four flashes in one session failed this way and both images booted fine. **Do not retry** — a second connect in the same BOOT entry hangs at `Connecting…` indefinitely and burns the entry. Just tap RESET and check whether the app comes up; reflash only if it doesn't.
 - **Ignore a lone "Secure Download Mode is enabled" warning.** It shows up as a false positive during a garbled sync. A clean connection reports no such thing — and if SDM were genuinely burned, the board could never be reflashed at all.
 
@@ -123,7 +123,7 @@ xxd /tmp/readback.bin | head -3
 
 Byte 0 must be `e9` (ESP image magic), and offset `0x20` must be `3254 cdab` — little-endian `0xABCD5432`, the esp-idf app-descriptor magic emitted by `esp_app_desc!()`.
 
-`../scripts/whats-connected.sh` will tell you which serial port is which if you're unsure.
+`../scripts/ports.sh` will tell you which serial port is which if you're unsure.
 
 The runner passes `--monitor`, but as §3 explains the monitor stays silent on an S2 once the app boots — flashing still succeeds. Use `espflash flash` without `--monitor` if the hang bothers you.
 
@@ -136,7 +136,7 @@ Then seat the devboard on the Flipper for the UART display path.
 `dot11.rs` and `protocol.rs` are `core`-only and unit-tested, so they run under plain stable Rust with no espup involved:
 
 ```bash
-../scripts/test-core.sh
+../scripts/core.sh
 ```
 
 That assembles a throwaway std crate in a temp dir and runs `cargo test`. The tests cover beacon parsing, truncated/malformed IEs (no panic on hostile input), and SSID sanitisation.

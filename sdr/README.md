@@ -1,8 +1,8 @@
-# flips-sdr
+# SDR
 
 A software-defined radio receiver in Rust: IQ source abstraction, FFT waterfall, and an ADS-B (aircraft) decoder built from raw samples.
 
-Sibling to [`esp32s2-sniffer`](../esp32s2-sniffer). That project sniffs 2.4 GHz Wi-Fi with the radio doing all the signal processing in hardware. This one starts from raw complex samples and does everything itself — which is the actual jump when you move from a Wi-Fi chip to an SDR.
+Sibling to [`sniffer`](../sniffer). That project sniffs 2.4 GHz Wi-Fi with the radio doing all the signal processing in hardware. This one starts from raw complex samples and does everything itself — which is the actual jump when you move from a Wi-Fi chip to an SDR.
 
 **It runs today with no hardware.** A signal generator synthesises real ADS-B frames, and the decoder recovers them exactly. Buy a dongle later and the same code path runs against the air.
 
@@ -42,19 +42,19 @@ cargo test                      # 26 tests, no hardware
 cargo build --release
 
 # Decode Mode S messages from hex — pure Layer 4, instant
-./target/release/flips-sdr decode 8D4840D6202CC371C32CE0576098
+./target/release/sdr decode 8D4840D6202CC371C32CE0576098
 # A  4840D6  17  4  KLM1023  -  -  -
 
 # A matched even/odd pair resolves an actual coordinate
-./target/release/flips-sdr decode 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
+./target/release/sdr decode 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
 # A  40621D  17  11  -  38000  -         -
 # A  40621D  17  11  -  38000  52.26578  3.93891
 
 # Full chain: synthesise RF, demodulate, decode, resolve position
-./target/release/flips-sdr adsb --seconds 3
+./target/release/sdr adsb --seconds 3
 
 # See the spectrum
-./target/release/flips-sdr waterfall --seconds 5 --width 100
+./target/release/sdr waterfall --seconds 5 --width 100
 ```
 
 ## Output format
@@ -90,8 +90,8 @@ A high `crcrej` is **normal and healthy**: the preamble check is a deliberately 
 brew install soapysdr soapyrtlsdr
 cargo build --release --features soapy
 
-./target/release/flips-sdr adsb --source soapy --seconds 0
-./target/release/flips-sdr waterfall --source soapy --freq 100.1 --rate 2.0
+./target/release/sdr adsb --source soapy --seconds 0
+./target/release/sdr waterfall --source soapy --freq 100.1 --rate 2.0
 ```
 
 > **Unverified.** SoapySDR is not installed on the machine this was written on, so `SoapySource` has never been compiled — not even type-checked. Expect to fix a signature or two on first build. Everything else in this crate is tested.

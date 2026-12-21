@@ -1,4 +1,4 @@
-# flipper-app
+# Flipper
 
 The Flipper Zero side. It does one thing: read UART records from the ESP32-S2 and render them. All the Wi-Fi work happens on the devboard.
 
@@ -13,7 +13,7 @@ The devboard mates to the Flipper's GPIO header, so this is handled by the conne
 
 The Flipper's USART is on pins 13/14. Read it with the `furi_hal_serial` API (`FuriHalSerialIdUsart`).
 
-## Wire format (must match `esp32s2-sniffer/src/protocol.rs`)
+## Wire format (must match `sniffer/src/protocol.rs`)
 
 One newline-terminated, tab-separated ASCII record per frame:
 

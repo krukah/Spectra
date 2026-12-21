@@ -1,7 +1,7 @@
 //! End-to-end test over a real capture.
 //!
 //! `capture.tsv` is eight seconds of genuine output from an ESP32-S2 devboard
-//! running `flips-sniffer`, recorded off its USB CDC, with every SSID and MAC
+//! running `sniffer`, recorded off its USB CDC, with every SSID and MAC
 //! suffix replaced by a stand-in (OUIs and the randomised-MAC bit are kept).
 //! The unit tests elsewhere use hand-written lines, which only prove the code
 //! is self-consistent; this proves it survives what the hardware actually
@@ -9,9 +9,9 @@
 
 use std::collections::BTreeSet;
 
-use flips_dash::oui::{is_locally_administered, Oui};
-use flips_dash::record::{parse_line, Line};
-use flips_dash::state::{Dashboard, SortKey};
+use dashboard::oui::{is_locally_administered, Oui};
+use dashboard::record::{parse_line, Line};
+use dashboard::state::{Dashboard, SortKey};
 
 const CAPTURE: &str = include_str!("capture.tsv");
 

@@ -3,7 +3,7 @@
 //! No vendor table is embedded in this binary on purpose. OUI assignments are
 //! external facts; a hand-written table would be wrong in ways that look
 //! authoritative on screen. The registry file is fetched separately (see
-//! `scripts/fetch-oui.sh`) and lookups return `None` until it is present.
+//! `scripts/oui.sh`) and lookups return `None` until it is present.
 //!
 //! Both published formats are accepted, because it is not obvious which one you
 //! will end up downloading:

@@ -4,14 +4,14 @@
 # Works by assembling a throwaway std crate in a temp dir.
 set -euo pipefail
 
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../esp32s2-sniffer/src" && pwd)"
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../sniffer/src" && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/src"
 cat > "$WORK/Cargo.toml" <<'EOF'
 [package]
-name = "flips-core-tests"
+name = "harness"
 version = "0.0.0"
 edition = "2021"
 EOF

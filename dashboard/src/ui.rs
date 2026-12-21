@@ -4,9 +4,9 @@
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, Cell, Paragraph, Row, Table};
 
-use flips_dash::oui::Oui;
-use flips_dash::record::format_mac;
-use flips_dash::state::{Dashboard, SortKey};
+use dashboard::oui::Oui;
+use dashboard::record::format_mac;
+use dashboard::state::{Dashboard, SortKey};
 
 use crate::App;
 
@@ -59,7 +59,7 @@ pub fn draw(f: &mut Frame, app: &App) {
 fn draw_header(f: &mut Frame, area: Rect, app: &App) {
     let d = &app.dash;
     let mut spans = vec![
-        Span::styled("flips", Style::new().fg(Color::Cyan).bold()),
+        Span::styled("Spectra", Style::new().fg(Color::Cyan).bold()),
         Span::raw("  "),
         Span::styled(&app.source_label, Style::new().fg(Color::DarkGray)),
         Span::raw("   "),

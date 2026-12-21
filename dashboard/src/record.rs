@@ -1,4 +1,4 @@
-//! Parsing the wire format emitted by `esp32s2-sniffer/src/protocol.rs`.
+//! Parsing the wire format emitted by `sniffer/src/protocol.rs`.
 //!
 //! ```text
 //! B   aa:bb:cc:dd:ee:ff   aa:bb:cc:dd:ee:ff   -52   6   SomeNetwork
