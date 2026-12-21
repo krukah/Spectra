@@ -41,16 +41,17 @@ impl App {
     }
 
     fn tick(&mut self) {
-        self.now_ms = u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        *self.now_ms_mut() = self.started().elapsed().as_millis() as u64;
     }
 
     /// The TUI loop. A finished replay leaves the screen up so the result stays readable.
     pub fn run(mut self, terminal: &mut ratatui::DefaultTerminal, rx: &Receiver<String>) -> std::io::Result<()> {
         loop {
             self.tick();
+            let now_ms = self.now_ms();
             for line in rx.try_iter().take(Self::DRAIN) {
-                if !self.paused {
-                    self.dash.ingest(&line, self.now_ms);
+                if !self.paused() {
+                    self.dash_mut().ingest(&line, now_ms);
                 }
             }
             terminal.draw(|f| self.draw(f))?;
@@ -68,26 +69,86 @@ impl App {
 
     /// Apply one keypress; `true` means quit.
     fn on_key(&mut self, key: KeyEvent) -> bool {
-        if self.filtering {
+        if self.filtering() {
             match key.code {
-                KeyCode::Enter | KeyCode::Esc => self.filtering = false,
-                KeyCode::Backspace => _ = self.filter.pop(),
-                KeyCode::Char(c) => self.filter.push(c),
+                KeyCode::Enter | KeyCode::Esc => *self.filtering_mut() = false,
+                KeyCode::Backspace => _ = self.filter_mut().pop(),
+                KeyCode::Char(c) => self.filter_mut().push(c),
                 _ => {}
             }
             return false;
         }
         match key.code {
             KeyCode::Char('q') | KeyCode::Esc => return true,
-            KeyCode::Char('s') => self.sort = self.sort.next(),
-            KeyCode::Char('p') => self.paused = !self.paused,
-            KeyCode::Char('c') => self.dash = Dashboard::new(),
+            KeyCode::Char('s') => *self.sort_mut() = self.sort().next(),
+            KeyCode::Char('p') => *self.paused_mut() = !self.paused(),
+            KeyCode::Char('c') => *self.dash_mut() = Dashboard::new(),
             KeyCode::Char('/') => {
-                self.filtering = true;
-                self.filter.clear();
+                *self.filtering_mut() = true;
+                self.filter_mut().clear();
             }
             _ => {}
         }
         false
+    }
+
+    fn dash(&self) -> &Dashboard {
+        &self.dash
+    }
+
+    fn dash_mut(&mut self) -> &mut Dashboard {
+        &mut self.dash
+    }
+
+    fn filter(&self) -> &str {
+        self.filter.as_str()
+    }
+
+    fn filter_mut(&mut self) -> &mut String {
+        &mut self.filter
+    }
+
+    fn filtering(&self) -> bool {
+        self.filtering
+    }
+
+    fn filtering_mut(&mut self) -> &mut bool {
+        &mut self.filtering
+    }
+
+    fn now_ms(&self) -> u64 {
+        self.now_ms
+    }
+
+    fn now_ms_mut(&mut self) -> &mut u64 {
+        &mut self.now_ms
+    }
+
+    fn oui(&self) -> &Oui {
+        &self.oui
+    }
+
+    fn paused(&self) -> bool {
+        self.paused
+    }
+
+    fn paused_mut(&mut self) -> &mut bool {
+        &mut self.paused
+    }
+
+    fn sort(&self) -> SortKey {
+        self.sort
+    }
+
+    fn sort_mut(&mut self) -> &mut SortKey {
+        &mut self.sort
+    }
+
+    fn source_label(&self) -> &str {
+        self.source_label.as_str()
+    }
+
+    fn started(&self) -> Instant {
+        self.started
     }
 }

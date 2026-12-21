@@ -71,20 +71,53 @@ EXAMPLES
         while let Some(flag) = args.next() {
             let mut value = || args.next().cloned().ok_or_else(|| CliError::MissingValue(flag.clone()));
             match flag.as_str() {
-                "--port" => cli.input = Some(Input::Port(value()?.into())),
-                "--stdin" => cli.input = Some(Input::Stdin),
+                "--port" => {
+                    cli = Self {
+                        input: Some(Input::Port(value()?.into())),
+                        ..cli
+                    }
+                }
+                "--stdin" => {
+                    cli = Self {
+                        input: Some(Input::Stdin),
+                        ..cli
+                    }
+                }
                 "--replay" => {
                     let path = value()?.into();
-                    cli.input = Some(Input::Replay {
-                        path,
-                        line_delay: Duration::ZERO,
-                    });
+                    cli = Self {
+                        input: Some(Input::Replay {
+                            path,
+                            line_delay: Duration::ZERO,
+                        }),
+                        ..cli
+                    };
                 }
-                "--oui" => cli.oui = Some(value()?.into()),
-                "--baud" => cli.baud = value()?.parse().unwrap_or(cli.baud),
-                "--speed" => cli.speed = value()?.parse().unwrap_or(cli.speed),
-                "--dump" => cli.dump = true,
-                "--seconds" => cli.seconds = value()?.parse().unwrap_or(0),
+                "--oui" => {
+                    cli = Self {
+                        oui: Some(value()?.into()),
+                        ..cli
+                    }
+                }
+                "--baud" => {
+                    cli = Self {
+                        baud: value()?.parse().unwrap_or(cli.baud()),
+                        ..cli
+                    }
+                }
+                "--speed" => {
+                    cli = Self {
+                        speed: value()?.parse().unwrap_or(cli.speed()),
+                        ..cli
+                    }
+                }
+                "--dump" => cli = Self { dump: true, ..cli },
+                "--seconds" => {
+                    cli = Self {
+                        seconds: value()?.parse().unwrap_or(0),
+                        ..cli
+                    }
+                }
                 other => return Err(CliError::UnknownOption(other.to_string())),
             }
         }
@@ -93,11 +126,11 @@ EXAMPLES
 
     /// Run the TUI, or with `--dump` print a plain-text summary to stdout.
     pub fn run(self) -> Result<(), CliError> {
-        let input = self.input()?;
-        let app = App::new(self.oui(), input.to_string());
-        let rx = input.spawn(self.baud)?;
-        if self.dump {
-            return Ok(app.dump(&rx, self.seconds, &mut std::io::stdout().lock())?);
+        let input = self.selected_input()?;
+        let app = App::new(self.registry(), input.to_string());
+        let rx = input.spawn(self.baud())?;
+        if self.dump() {
+            return Ok(app.dump(&rx, self.seconds(), &mut std::io::stdout().lock())?);
         }
         let mut terminal = ratatui::init();
         let result = app.run(&mut terminal, &rx);
@@ -107,11 +140,11 @@ EXAMPLES
 
     /// The selected input, with `--speed` applied to a replay whatever the flag
     /// order, or else the autodetected port. Speed 0 replays as fast as possible.
-    fn input(&self) -> Result<Input, CliError> {
-        match self.input.clone() {
+    fn selected_input(&self) -> Result<Input, CliError> {
+        match self.input().cloned() {
             Some(Input::Replay { path, .. }) => {
                 let line_delay = 1_000_000u64
-                    .checked_div(self.speed)
+                    .checked_div(self.speed())
                     .map_or(Duration::ZERO, Duration::from_micros);
                 Ok(Input::Replay { path, line_delay })
             }
@@ -121,9 +154,9 @@ EXAMPLES
     }
 
     /// The vendor registry, if one is found; without it the vendor column reads `-`.
-    fn oui(&self) -> Oui {
-        self.oui
-            .clone()
+    fn registry(&self) -> Oui {
+        self.oui()
+            .cloned()
             .or_else(Self::default_oui_path)
             .and_then(|p| Oui::load(p).ok())
             .unwrap_or_else(Oui::empty)
@@ -142,5 +175,29 @@ EXAMPLES
         std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+    }
+
+    fn baud(&self) -> u32 {
+        self.baud
+    }
+
+    fn dump(&self) -> bool {
+        self.dump
+    }
+
+    fn input(&self) -> Option<&Input> {
+        self.input.as_ref()
+    }
+
+    fn oui(&self) -> Option<&PathBuf> {
+        self.oui.as_ref()
+    }
+
+    fn seconds(&self) -> u64 {
+        self.seconds
+    }
+
+    fn speed(&self) -> u64 {
+        self.speed
     }
 }

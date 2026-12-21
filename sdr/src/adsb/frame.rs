@@ -17,6 +17,7 @@ pub struct Frame {
 
 impl Frame {
     /// Validate and decode. `None` unless the CRC clears, the decoder's one defence against noise.
+    #[must_use]
     pub fn parse(raw: &[u8]) -> Option<Self> {
         if raw.len() != 14 && raw.len() != 7 {
             return None;
@@ -39,17 +40,17 @@ impl Frame {
         // DF17/18 carry the address in the clear; other formats overlay it on
         // the parity, which needs a candidate list and is out of scope.
         if (df == 17 || df == 18) && raw.len() == 14 {
-            frame.icao = Some((u32::from(raw[1]) << 16) | (u32::from(raw[2]) << 8) | u32::from(raw[3]));
+            *frame.icao_mut() = Some((u32::from(raw[1]) << 16) | (u32::from(raw[2]) << 8) | u32::from(raw[3]));
 
             let me = &raw[4..11];
             let tc = me[0] >> 3;
-            frame.tc = Some(tc);
+            *frame.tc_mut() = Some(tc);
 
             match tc {
-                1..=4 => frame.callsign = Self::callsign_of(me),
+                1..=4 => *frame.callsign_mut() = Self::callsign_of(me),
                 9..=18 => {
-                    frame.altitude_ft = Self::altitude_of(me);
-                    frame.cpr = Cpr::from_me(me);
+                    *frame.altitude_ft_mut() = Self::altitude_of(me);
+                    *frame.cpr_mut() = Cpr::from_me(me);
                 }
                 _ => {}
             }
@@ -59,12 +60,14 @@ impl Frame {
     }
 
     /// Expected frame length in bits for a downlink format.
+    #[must_use]
     pub fn bits_for(df: u8) -> usize {
         if df >= 16 { LONG_BITS } else { SHORT_BITS }
     }
 
     /// Real CRC-valid frames: KLM1023's identification, then an even and an odd
     /// airborne position from 40621D, a matched pair that resolves a coordinate.
+    #[must_use]
     pub fn demo_messages() -> Vec<Vec<u8>> {
         [
             "8D4840D6202CC371C32CE0576098",
@@ -77,49 +80,57 @@ impl Frame {
     }
 
     /// The raw bytes, parity included.
+    #[must_use]
     pub fn raw(&self) -> &[u8] {
         &self.raw
     }
 
     /// Downlink format, the top 5 bits. 17 is ADS-B extended squitter.
+    #[must_use]
     pub fn df(&self) -> u8 {
         self.df
     }
 
     /// 24-bit aircraft address, for DF17/18.
+    #[must_use]
     pub fn icao(&self) -> Option<u32> {
         self.icao
     }
 
     /// Type code, the top 5 bits of the ME field.
+    #[must_use]
     pub fn tc(&self) -> Option<u8> {
         self.tc
     }
 
     /// Flight identification, for TC 1..=4.
+    #[must_use]
     pub fn callsign(&self) -> Option<&str> {
         self.callsign.as_deref()
     }
 
     /// Barometric altitude in feet, for airborne position TC 9..=18.
+    #[must_use]
     pub fn altitude_ft(&self) -> Option<i32> {
         self.altitude_ft
     }
 
     /// Raw compact position, for TC 9..=18; a [`super::Tracker`] pairs it into a coordinate.
+    #[must_use]
     pub fn cpr(&self) -> Option<Cpr> {
         self.cpr
     }
 
     /// The tab-separated record line, with `-` for absent fields and `pos` the CPR fix, if any.
+    #[must_use]
     pub fn record(&self, pos: Option<(f64, f64)>) -> String {
-        let icao = self.icao.map_or_else(|| "-".into(), |v| format!("{v:06X}"));
-        let tc = self.tc.map_or_else(|| "-".into(), |v| v.to_string());
+        let icao = self.icao().map_or_else(|| "-".into(), |v| format!("{v:06X}"));
+        let tc = self.tc().map_or_else(|| "-".into(), |v| v.to_string());
         let callsign = self.callsign().unwrap_or("-");
-        let alt = self.altitude_ft.map_or_else(|| "-".into(), |v| v.to_string());
+        let alt = self.altitude_ft().map_or_else(|| "-".into(), |v| v.to_string());
         let (lat, lon) =
             pos.map_or_else(|| ("-".into(), "-".into()), |(la, lo)| (format!("{la:.5}"), format!("{lo:.5}")));
-        format!("A\t{icao}\t{}\t{tc}\t{callsign}\t{alt}\t{lat}\t{lon}", self.df)
+        format!("A\t{icao}\t{}\t{tc}\t{callsign}\t{alt}\t{lat}\t{lon}", self.df())
     }
 
     /// Eight 6-bit characters packed into the 48 bits after the ME type code.
@@ -160,6 +171,26 @@ impl Frame {
         }
         // Drop the Q bit and rejoin the two halves.
         let n = ((alt12 >> 5) << 4) | (alt12 & 0x0F);
-        Some(i32::try_from(n).ok()? * 25 - 1000)
+        Some(n as i32 * 25 - 1000)
+    }
+
+    fn altitude_ft_mut(&mut self) -> &mut Option<i32> {
+        &mut self.altitude_ft
+    }
+
+    fn callsign_mut(&mut self) -> &mut Option<String> {
+        &mut self.callsign
+    }
+
+    fn cpr_mut(&mut self) -> &mut Option<Cpr> {
+        &mut self.cpr
+    }
+
+    fn icao_mut(&mut self) -> &mut Option<u32> {
+        &mut self.icao
+    }
+
+    fn tc_mut(&mut self) -> &mut Option<u8> {
+        &mut self.tc
     }
 }

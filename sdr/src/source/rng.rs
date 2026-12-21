@@ -3,12 +3,12 @@
 pub struct Rng(u32);
 
 impl Rng {
+    #[must_use]
     pub fn new(seed: u32) -> Self {
         Self(if seed == 0 { 0x2545_F491 } else { seed })
     }
 
     /// Uniform in [-1.0, 1.0).
-    #[expect(clippy::cast_precision_loss, reason = "noise needs 24 bits of resolution, not 32")]
     pub fn bipolar(&mut self) -> f32 {
         (self.next_u32() as f32 / u32::MAX as f32) * 2.0 - 1.0
     }

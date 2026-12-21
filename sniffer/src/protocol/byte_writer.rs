@@ -45,12 +45,13 @@ impl<'a> ByteWriter<'a> {
 impl Write for ByteWriter<'_> {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         let b = s.as_bytes();
-        let end = self.pos.checked_add(b.len()).ok_or(fmt::Error)?;
-        if end > self.buf.len() {
+        let Self { buf, pos } = self;
+        let end = pos.checked_add(b.len()).ok_or(fmt::Error)?;
+        if end > buf.len() {
             return Err(fmt::Error);
         }
-        self.buf[self.pos..end].copy_from_slice(b);
-        self.pos = end;
+        buf[*pos..end].copy_from_slice(b);
+        *pos = end;
         Ok(())
     }
 }

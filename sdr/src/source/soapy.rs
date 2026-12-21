@@ -31,12 +31,20 @@ impl SoapySource {
             args: args.to_string(),
         })
     }
+
+    fn args(&self) -> &str {
+        self.args.as_str()
+    }
+
+    fn stream_mut(&mut self) -> &mut soapysdr::RxStream<Iq> {
+        &mut self.stream
+    }
 }
 
 impl IqSource for SoapySource {
     fn read(&mut self, buf: &mut [Iq]) -> Result<usize, Error> {
         // A 1 s timeout is a device fault, not end of stream, so it surfaces as an error.
-        Ok(self.stream.read(&mut [buf], 1_000_000)?)
+        Ok(self.stream_mut().read(&mut [buf], 1_000_000)?)
     }
 
     fn sample_rate(&self) -> f64 {
@@ -48,6 +56,6 @@ impl IqSource for SoapySource {
     }
 
     fn describe(&self) -> String {
-        format!("soapy:{}", self.args)
+        format!("soapy:{}", self.args())
     }
 }

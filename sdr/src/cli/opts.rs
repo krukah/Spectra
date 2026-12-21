@@ -43,19 +43,54 @@ impl Opts {
         let mut it = args.iter();
         while let Some(flag) = it.next() {
             match flag.as_str() {
-                "--source" => o.source = Self::value(flag, &mut it)?,
-                "--seconds" => o.seconds = Self::value(flag, &mut it)?,
-                "--freq" => o.freq = Self::value(flag, &mut it)?,
-                "--rate" => o.rate = Self::value(flag, &mut it)?,
-                "--gain" => o.gain = Self::value(flag, &mut it)?,
-                "--fft" => o.fft = Self::value(flag, &mut it)?,
-                "--width" => o.width = Self::value(flag, &mut it)?,
-                "--no-color" => o.color = false,
+                "--source" => {
+                    o = Self {
+                        source: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--seconds" => {
+                    o = Self {
+                        seconds: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--freq" => {
+                    o = Self {
+                        freq: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--rate" => {
+                    o = Self {
+                        rate: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--gain" => {
+                    o = Self {
+                        gain: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--fft" => {
+                    o = Self {
+                        fft: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--width" => {
+                    o = Self {
+                        width: Self::value(flag, &mut it)?,
+                        ..o
+                    }
+                }
+                "--no-color" => o = Self { color: false, ..o },
                 other => return Err(Error::UnknownOption(other.to_string())),
             }
         }
-        if !o.fft.is_power_of_two() || o.fft < 8 {
-            return Err(Error::BadFft(o.fft));
+        if !o.fft().is_power_of_two() || o.fft() < 8 {
+            return Err(Error::BadFft(o.fft()));
         }
         Ok(o)
     }
@@ -103,9 +138,9 @@ impl Opts {
         let mut src = self.open_source()?;
         let rate = src.sample_rate();
         let center = src.center_freq();
-        let mut spectrum = Spectrum::new(self.fft);
-        let mut wf = Waterfall::new(self.width, self.color);
-        let mut buf = vec![Iq::default(); self.fft];
+        let mut spectrum = Spectrum::new(self.fft());
+        let mut wf = Waterfall::new(self.width(), self.color());
+        let mut buf = vec![Iq::default(); self.fft()];
         let mut bins = Vec::new();
         let mut err = io::stderr().lock();
         writeln!(err, "{}", src.header())?;
@@ -138,21 +173,21 @@ impl Opts {
     }
 
     fn expired(&self, started: Instant) -> bool {
-        self.seconds > 0 && started.elapsed() >= Duration::from_secs(self.seconds)
+        self.seconds() > 0 && started.elapsed() >= Duration::from_secs(self.seconds())
     }
 
     fn open_source(&self) -> Result<Box<dyn IqSource>, Error> {
-        let (kind, arg) = match self.source.split_once(':') {
+        let (kind, arg) = match self.source().split_once(':') {
             Some((k, a)) => (k, Some(a)),
-            None => (self.source.as_str(), None),
+            None => (self.source(), None),
         };
         match kind {
             "synthetic" => Ok(Box::new(SyntheticSource::demo())),
             "file" => {
                 let path = arg.ok_or(Error::MissingPath)?;
-                Ok(Box::new(FileSource::open(path, self.rate * 1e6, self.freq * 1e6)?))
+                Ok(Box::new(FileSource::open(path, self.rate() * 1e6, self.freq() * 1e6)?))
             }
-            "soapy" => Self::soapy(arg, self.rate * 1e6, self.freq * 1e6, self.gain),
+            "soapy" => Self::soapy(arg, self.rate() * 1e6, self.freq() * 1e6, self.gain()),
             other => Err(Error::UnknownSource(other.to_string())),
         }
     }
@@ -177,5 +212,37 @@ impl Opts {
             flag: flag.to_string(),
             value: value.clone(),
         })
+    }
+
+    fn color(&self) -> bool {
+        self.color
+    }
+
+    fn fft(&self) -> usize {
+        self.fft
+    }
+
+    fn freq(&self) -> f64 {
+        self.freq
+    }
+
+    fn gain(&self) -> f64 {
+        self.gain
+    }
+
+    fn rate(&self) -> f64 {
+        self.rate
+    }
+
+    fn seconds(&self) -> u64 {
+        self.seconds
+    }
+
+    fn source(&self) -> &str {
+        self.source.as_str()
+    }
+
+    fn width(&self) -> usize {
+        self.width
     }
 }

@@ -24,11 +24,11 @@ impl Input {
     /// The devboard's serial port, in `scripts/watch.sh` order: the sniffer's own
     /// CDC, then a Flipper acting as UART bridge, then any USB modem.
     pub fn autodetect() -> Option<Self> {
-        let entries: Vec<PathBuf> = std::fs::read_dir("/dev")
+        let entries = std::fs::read_dir("/dev")
             .ok()?
             .filter_map(Result::ok)
             .map(|e| e.path())
-            .collect();
+            .collect::<Vec<PathBuf>>();
         let named = |needle: &str| {
             entries
                 .iter()

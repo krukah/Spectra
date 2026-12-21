@@ -19,15 +19,15 @@ pub struct Spectrum {
 impl Spectrum {
     /// A Hann-windowed FFT of `size` points; without the window an off-bin tone
     /// leaks across the whole spectrum.
-    #[expect(clippy::cast_precision_loss, reason = "FFT sizes are far below f32's 2^24 exact-integer range")]
+    #[must_use]
     pub fn new(size: usize) -> Self {
         assert!(size >= 8 && size.is_power_of_two(), "FFT size must be a power of two >= 8");
-        let window: Vec<f32> = (0..size)
+        let window = (0..size)
             .map(|n| {
                 let x = 2.0 * std::f32::consts::PI * n as f32 / (size - 1) as f32;
                 0.5 * (1.0 - x.cos())
             })
-            .collect();
+            .collect::<Vec<f32>>();
         let window_gain = window.iter().sum::<f32>() / size as f32;
         Self {
             fft: FftPlanner::new().plan_fft_forward(size),
@@ -38,41 +38,49 @@ impl Spectrum {
         }
     }
 
+    #[must_use]
     pub fn size(&self) -> usize {
         self.size
     }
 
     /// Power in dB into `out`, FFT-shifted so index 0 is the lowest frequency and
     /// the centre is DC. Short input is zero-padded; long input is truncated.
-    #[expect(clippy::cast_precision_loss, reason = "FFT sizes are far below f32's 2^24 exact-integer range")]
     pub fn power_db(&mut self, input: &[Iq], out: &mut Vec<f32>) {
-        let n = input.len().min(self.size);
-        for ((slot, &sample), &w) in self.buf.iter_mut().zip(input).zip(&self.window) {
+        let Self {
+            fft,
+            window,
+            window_gain,
+            buf,
+            size,
+        } = self;
+        let size = *size;
+        let n = input.len().min(size);
+        for ((slot, &sample), &w) in buf.iter_mut().zip(input).zip(window.iter()) {
             *slot = sample * w;
         }
-        for slot in self.buf.iter_mut().take(self.size).skip(n) {
+        for slot in buf.iter_mut().take(size).skip(n) {
             *slot = Iq::default();
         }
 
-        self.fft.process(&mut self.buf);
+        fft.process(buf);
 
-        let norm = 1.0 / (self.size as f32 * self.window_gain);
-        let half = self.size / 2;
+        let norm = 1.0 / (size as f32 * *window_gain);
+        let half = size / 2;
         out.clear();
-        out.reserve(self.size);
+        out.reserve(size);
         // Second half first: that is the fftshift.
-        for i in 0..self.size {
+        for i in 0..size {
             let src = if i < half { i + half } else { i - half };
-            let mag = self.buf[src].norm() * norm;
+            let mag = buf[src].norm() * norm;
             out.push(20.0 * mag.max(FLOOR).log10());
         }
     }
 
     /// Frequency in Hz of shifted bin `index`.
-    #[expect(clippy::cast_precision_loss, reason = "bin indices are far below f64's 2^53 exact-integer range")]
+    #[must_use]
     pub fn bin_freq(&self, index: usize, sample_rate: f64, center_freq: f64) -> f64 {
-        let offset = index as f64 - (self.size as f64 / 2.0);
-        center_freq + offset * sample_rate / self.size as f64
+        let offset = index as f64 - (self.size() as f64 / 2.0);
+        center_freq + offset * sample_rate / self.size() as f64
     }
 }
 

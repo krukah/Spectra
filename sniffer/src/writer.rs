@@ -50,7 +50,7 @@ impl Writer {
             if let Ok(obs) = with_timeout(Self::STATUS_EVERY, Capture::receive()).await {
                 self.record(Record::new(obs.frame(), obs.rssi())).await;
             }
-            if self.last_status.elapsed() >= Self::STATUS_EVERY {
+            if self.last_status().elapsed() >= Self::STATUS_EVERY {
                 self.report().await;
             }
         }
@@ -59,25 +59,48 @@ impl Writer {
     /// Writing to a host that never opened the port costs the USB timeout per
     /// record, so a down port is only re-probed every `STATUS_EVERY`.
     async fn record(&mut self, record: Record<'_>) {
-        let Some(n) = record.write(&mut self.line) else { return };
-        let _ = self.uart.write_async(&self.line[..n]).await;
-        self.sent = self.sent.wrapping_add(1);
+        let Self {
+            uart,
+            usb,
+            line,
+            sent,
+            usb_up,
+            last_probe,
+            ..
+        } = self;
+        let Some(n) = record.write(line) else { return };
+        let _ = uart.write_async(&line[..n]).await;
+        *sent = sent.wrapping_add(1);
 
-        let probe_due = !self.usb_up && self.last_probe.elapsed() >= Self::STATUS_EVERY;
-        if self.usb_up || probe_due {
+        let probe_due = !*usb_up && last_probe.elapsed() >= Self::STATUS_EVERY;
+        if *usb_up || probe_due {
             if probe_due {
-                self.last_probe = Instant::now();
+                *last_probe = Instant::now();
             }
-            self.usb_up = self.usb.try_write(&self.line[..n]).await;
+            *usb_up = usb.try_write(&line[..n]).await;
         }
     }
 
     async fn report(&mut self) {
-        self.last_status = Instant::now();
-        let up_secs = u32::try_from(self.started.elapsed().as_secs()).unwrap_or(u32::MAX);
-        if let Some(n) = Capture::status(up_secs, self.sent).write(&mut self.status) {
-            self.usb_up = self.usb.try_write(&self.status[..n]).await;
-            self.last_probe = Instant::now();
+        let Self {
+            usb,
+            status,
+            started,
+            sent,
+            usb_up,
+            last_probe,
+            last_status,
+            ..
+        } = self;
+        *last_status = Instant::now();
+        let up_secs = started.elapsed().as_secs() as u32;
+        if let Some(n) = Capture::status(up_secs, *sent).write(status) {
+            *usb_up = usb.try_write(&status[..n]).await;
+            *last_probe = Instant::now();
         }
+    }
+
+    fn last_status(&self) -> Instant {
+        self.last_status
     }
 }

@@ -17,10 +17,8 @@ impl Signal {
     /// A `width`-cell bar, filled in proportion to where the signal sits above the floor.
     pub fn bar(self, width: usize) -> String {
         let Self(rssi) = self;
-        let above = usize::try_from((rssi - Self::FLOOR).max(0))
-            .unwrap_or(0)
-            .min(Self::SPAN);
-        let filled = ((2 * above * width + Self::SPAN) / (2 * Self::SPAN)).min(width);
+        let t = ((rssi - Self::FLOOR) as f32 / Self::SPAN as f32).clamp(0.0, 1.0);
+        let filled = ((t * width as f32).round() as usize).min(width);
         "█".repeat(filled) + &"░".repeat(width - filled)
     }
 

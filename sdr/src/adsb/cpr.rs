@@ -26,6 +26,7 @@ pub struct Cpr {
 impl Cpr {
     /// Pull the CPR fields out of a 56-bit ME field laid out as
     /// `TC(5) SS(2) SAF(1) ALT(12) T(1) F(1) LAT(17) LON(17)`.
+    #[must_use]
     pub fn from_me(me: &[u8]) -> Option<Self> {
         if me.len() < 7 {
             return None;
@@ -33,28 +34,32 @@ impl Cpr {
         let bits = me.iter().take(7).fold(0u64, |acc, &b| (acc << 8) | u64::from(b));
         Some(Self {
             odd: (bits >> 34) & 1 == 1,
-            lat: u32::try_from((bits >> 17) & 0x1_FFFF).ok()?,
-            lon: u32::try_from(bits & 0x1_FFFF).ok()?,
+            lat: ((bits >> 17) & 0x1_FFFF) as u32,
+            lon: (bits & 0x1_FFFF) as u32,
         })
     }
 
     /// The 17-bit latitude fraction.
+    #[must_use]
     pub fn lat(&self) -> u32 {
         self.lat
     }
 
     /// The 17-bit longitude fraction.
+    #[must_use]
     pub fn lon(&self) -> u32 {
         self.lon
     }
 
     /// CPR format bit: `false` is the even grid (60 zones), `true` the odd (59).
+    #[must_use]
     pub fn odd(&self) -> bool {
         self.odd
     }
 
     /// Number of longitude zones at a latitude: 59 at the equator down to 1 at
     /// the poles, so each zone stays roughly constant in physical width.
+    #[must_use]
     pub fn nl(lat: f64) -> f64 {
         let lat = lat.abs();
         // The formula is unstable at these points, and the standard fixes them.
@@ -74,6 +79,7 @@ impl Cpr {
 
     /// The global position from a matched pair, as of the newer one (`latest_odd`).
     /// `None` when the pair straddles a latitude-zone boundary; the next pair works.
+    #[must_use]
     pub fn decode_global(even: &Self, odd: &Self, latest_odd: bool) -> Option<(f64, f64)> {
         let (lat_e, lon_e) = (even.lat_frac(), even.lon_frac());
         let (lat_o, lon_o) = (odd.lat_frac(), odd.lon_frac());
@@ -111,15 +117,16 @@ impl Cpr {
 
     /// This report against a reference known to be within ~180 NM. A distant
     /// reference yields a confidently wrong answer, so anchor on a global fix first.
+    #[must_use]
     pub fn decode_local(&self, ref_lat: f64, ref_lon: f64) -> (f64, f64) {
-        let d_lat = if self.odd { D_LAT_ODD } else { D_LAT_EVEN };
+        let d_lat = if self.odd() { D_LAT_ODD } else { D_LAT_EVEN };
         let lat_frac = self.lat_frac();
 
         let j = (ref_lat / d_lat).floor() + (0.5 + ref_lat.rem_euclid(d_lat) / d_lat - lat_frac).floor();
         let lat = d_lat * (j + lat_frac);
 
         let nl_v = Self::nl(lat);
-        let ni = if self.odd { (nl_v - 1.0).max(1.0) } else { nl_v.max(1.0) };
+        let ni = if self.odd() { (nl_v - 1.0).max(1.0) } else { nl_v.max(1.0) };
         let d_lon = 360.0 / ni;
         let lon_frac = self.lon_frac();
 
@@ -133,11 +140,11 @@ impl Cpr {
     }
 
     fn lat_frac(&self) -> f64 {
-        f64::from(self.lat) / CPR_SCALE
+        f64::from(self.lat()) / CPR_SCALE
     }
 
     fn lon_frac(&self) -> f64 {
-        f64::from(self.lon) / CPR_SCALE
+        f64::from(self.lon()) / CPR_SCALE
     }
 }
 

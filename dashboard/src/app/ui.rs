@@ -25,11 +25,11 @@ impl App {
     }
 
     fn draw_header(&self, f: &mut Frame, area: Rect) {
-        let d = &self.dash;
+        let d = &self.dash();
         let mut spans = vec![
             Span::styled("Spectra", Style::new().fg(Color::Cyan).bold()),
             Span::raw("  "),
-            Span::styled(&self.source_label, Style::new().fg(Color::DarkGray)),
+            Span::styled(self.source_label(), Style::new().fg(Color::DarkGray)),
             Span::raw("   "),
             Span::styled(format!("{} networks", d.networks().len()), Style::new().fg(Color::White).bold()),
             Span::raw("  "),
@@ -48,7 +48,7 @@ impl App {
             spans.push(Span::styled(format!("drop {}", s.dropped()), Style::new().fg(drop_color)));
         }
 
-        if self.paused {
+        if self.paused() {
             spans.push(Span::raw("   "));
             spans.push(Span::styled(" PAUSED ", Style::new().bg(Color::Yellow).fg(Color::Black).bold()));
         }
@@ -82,34 +82,34 @@ impl App {
         let signal = Signal::from(n.rssi());
         Row::new(vec![
             Cell::from(Line::from(vec![Span::styled(n.display_ssid().to_string(), ssid_style), deauth])),
-            Cell::from(self.oui.describe(&n.bssid())).style(Style::new().fg(Color::Blue)),
+            Cell::from(self.oui().describe(&n.bssid())).style(Style::new().fg(Color::Blue)),
             Cell::from(n.bssid().to_string()).style(Style::new().fg(Color::DarkGray)),
             Cell::from(n.channel().map_or_else(|| "?".into(), |c| c.to_string())),
             Cell::from(format!("{:>4}", n.rssi())).style(Style::new().fg(signal.color())),
             Cell::from(signal.bar(10)).style(Style::new().fg(signal.color())),
             Cell::from(n.frames().to_string()).style(Style::new().fg(Color::DarkGray)),
-            Cell::from(Age::from(n.age_ms(self.now_ms)).to_string()).style(Style::new().fg(Color::DarkGray)),
+            Cell::from(Age::from(n.age_ms(self.now_ms())).to_string()).style(Style::new().fg(Color::DarkGray)),
         ])
     }
 
     fn draw_networks(&self, f: &mut Frame, area: Rect) {
-        let rows: Vec<Row> = self
-            .dash
-            .sorted_networks(self.sort, &self.filter)
+        let rows = self
+            .dash()
+            .sorted_networks(self.sort(), self.filter())
             .into_iter()
             .map(|n| self.network_row(n))
-            .collect();
+            .collect::<Vec<Row>>();
 
         let shown = rows.len();
         let header = Row::new(vec!["SSID", "VENDOR", "BSSID", "CH", "dBm", "SIGNAL", "FRAMES", "AGE"])
             .style(Style::new().fg(Color::Black).bg(Color::Cyan).bold());
 
-        let filter = if self.filter.is_empty() {
+        let filter = if self.filter().is_empty() {
             String::new()
         } else {
-            format!(", filter {:?}", self.filter)
+            format!(", filter {:?}", self.filter())
         };
-        let title = format!(" networks ({shown} shown, sorted by {}{filter}) ", self.sort.label());
+        let title = format!(" networks ({shown} shown, sorted by {}{filter}) ", self.sort().label());
 
         let table = Table::new(
             rows,
@@ -138,22 +138,22 @@ impl App {
         };
         Row::new(vec![
             Cell::from(c.mac().to_string()),
-            Cell::from(self.oui.describe(&c.mac())).style(Style::new().fg(Color::Blue)),
+            Cell::from(self.oui().describe(&c.mac())).style(Style::new().fg(Color::Blue)),
             Cell::from(format!("{:>4}", c.rssi())).style(Style::new().fg(Signal::from(c.rssi()).color())),
             Cell::from(c.probes().to_string()).style(Style::new().fg(Color::DarkGray)),
             Cell::from(Line::from(Span::styled(c.remembers(), known_style))),
-            Cell::from(Age::from(c.age_ms(self.now_ms)).to_string()).style(Style::new().fg(Color::DarkGray)),
+            Cell::from(Age::from(c.age_ms(self.now_ms())).to_string()).style(Style::new().fg(Color::DarkGray)),
         ])
     }
 
     fn draw_clients(&self, f: &mut Frame, area: Rect) {
-        let rows: Vec<Row> = self
-            .dash
-            .sorted_clients(&self.filter)
+        let rows = self
+            .dash()
+            .sorted_clients(self.filter())
             .into_iter()
             .take(usize::from(area.height.saturating_sub(3)))
             .map(|c| self.client_row(c))
-            .collect();
+            .collect::<Vec<Row>>();
 
         let header = Row::new(vec!["DEVICE", "VENDOR", "dBm", "PROBES", "REMEMBERS", "AGE"])
             .style(Style::new().fg(Color::Black).bg(Color::Magenta).bold());
@@ -170,16 +170,16 @@ impl App {
             ],
         )
         .header(header)
-        .block(Block::bordered().title(format!(" clients — {} seen ", self.dash.clients().len())));
+        .block(Block::bordered().title(format!(" clients — {} seen ", self.dash().clients().len())));
 
         f.render_widget(table, area);
     }
 
     fn draw_footer(&self, f: &mut Frame, area: Rect) {
-        let text = if self.filtering {
+        let text = if self.filtering() {
             Line::from(vec![
                 Span::styled(" filter: ", Style::new().bg(Color::Cyan).fg(Color::Black)),
-                Span::raw(format!(" {}", self.filter)),
+                Span::raw(format!(" {}", self.filter())),
                 Span::styled("_", Style::new().slow_blink()),
                 Span::styled("   enter/esc to finish", Style::new().fg(Color::DarkGray)),
             ])
@@ -187,8 +187,8 @@ impl App {
             Line::from(Span::styled(
                 format!(
                     " q quit   s sort ({})   / filter   p pause   c clear   {} unparsed",
-                    self.sort.label(),
-                    self.dash.unparsed()
+                    self.sort().label(),
+                    self.dash().unparsed()
                 ),
                 Style::new().fg(Color::DarkGray),
             ))

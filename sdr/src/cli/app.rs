@@ -38,6 +38,7 @@ pub struct App {
 
 impl App {
     /// The process arguments, program name dropped.
+    #[must_use]
     pub fn from_env() -> Self {
         Self {
             args: std::env::args().skip(1).collect(),
@@ -65,7 +66,7 @@ impl App {
 
     fn dispatch(&self) -> Result<ExitCode, Error> {
         let mut out = io::stdout().lock();
-        let Some((cmd, rest)) = self.args.split_first() else {
+        let Some((cmd, rest)) = self.args().split_first() else {
             write!(out, "{USAGE}")?;
             return Ok(ExitCode::SUCCESS);
         };
@@ -115,5 +116,9 @@ impl App {
         writeln!(out, "adsb rate:     {:.3} Msps", SAMPLE_RATE / 1e6)?;
         writeln!(out, "sources:       synthetic, file:PATH{}", if soapy { ", soapy[:ARGS]" } else { "" })?;
         Ok(())
+    }
+
+    fn args(&self) -> &[String] {
+        self.args.as_slice()
     }
 }
