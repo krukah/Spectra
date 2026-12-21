@@ -77,7 +77,7 @@ portable-atomic = "1.14.0"
 # stays out of the host workspace (Xtensa target, esp toolchain), so it
 # carries them as a lone crate's [lints].
 [lints.rust]
-unsafe_code       = "forbid"
+unsafe_code       = "deny" # a crate that needs it allows it where it's used
 async_fn_in_trait = "allow"
 
 [lints.clippy]
@@ -88,6 +88,7 @@ match_bool                         = "deny"
 print_stdout                       = "deny"
 print_stderr                       = "deny"
 dbg_macro                          = "deny"
+undocumented_unsafe_blocks         = "deny" # every unsafe block says why it holds: // SAFETY: …
 toplevel_ref_arg                   = "allow"
 module_inception                   = "allow"
 too_many_arguments                 = "allow"
