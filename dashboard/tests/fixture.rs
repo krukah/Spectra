@@ -1,11 +1,11 @@
 //! End-to-end test over a real capture.
 //!
 //! `capture.tsv` is eight seconds of genuine output from an ESP32-S2 devboard
-//! running `flips-sniffer`, recorded off its USB CDC. The unit tests elsewhere
-//! use hand-written lines, which only prove the code is self-consistent; this
-//! proves it survives what the hardware actually emits — including whatever
-//! SSIDs, hidden networks, randomised MACs and status lines happened to be in
-//! the air at the time.
+//! running `flips-sniffer`, recorded off its USB CDC, with every SSID and MAC
+//! suffix replaced by a stand-in (OUIs and the randomised-MAC bit are kept).
+//! The unit tests elsewhere use hand-written lines, which only prove the code
+//! is self-consistent; this proves it survives what the hardware actually
+//! emits: hidden networks, randomised MACs and status lines included.
 
 use std::collections::BTreeSet;
 
