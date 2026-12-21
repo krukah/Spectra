@@ -27,8 +27,16 @@ jobs:
         run: nix run --inputs-from . lint#lints -- --all
 
   host:
-    name: Host Crates
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Dashboard
+            crate: dashboard
+          - name: SDR
+            crate: sdr
     steps:
       - name: Check Out Repository
         uses: actions/checkout@v7
@@ -39,14 +47,14 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
       - name: Build
-        run: cargo build --workspace --all-targets --locked
+        run: cargo build -p ${{ matrix.crate }} --all-targets --locked
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy -p ${{ matrix.crate }} --all-targets --locked -- -D warnings
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test -p ${{ matrix.crate }} --locked
 
   core:
-    name: Firmware Core Tests
+    name: Sniffer Core
     runs-on: ubuntu-latest
     steps:
       - name: Check Out Repository
@@ -57,7 +65,7 @@ jobs:
         run: scripts/core.sh
 
   firmware:
-    name: Sniffer Firmware
+    name: Sniffer
     runs-on: ubuntu-latest
     defaults:
       run:
