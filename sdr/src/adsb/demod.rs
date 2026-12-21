@@ -24,13 +24,11 @@ pub struct Demod {
 }
 
 impl Demod {
-    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// The counters so far.
-    #[must_use]
     pub fn stats(&self) -> Stats {
         self.stats
     }

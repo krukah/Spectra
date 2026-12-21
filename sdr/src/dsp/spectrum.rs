@@ -19,7 +19,6 @@ pub struct Spectrum {
 impl Spectrum {
     /// A Hann-windowed FFT of `size` points; without the window an off-bin tone
     /// leaks across the whole spectrum.
-    #[must_use]
     pub fn new(size: usize) -> Self {
         assert!(size >= 8 && size.is_power_of_two(), "FFT size must be a power of two >= 8");
         let window = (0..size)
@@ -38,7 +37,6 @@ impl Spectrum {
         }
     }
 
-    #[must_use]
     pub fn size(&self) -> usize {
         self.size
     }
@@ -77,7 +75,6 @@ impl Spectrum {
     }
 
     /// Frequency in Hz of shifted bin `index`.
-    #[must_use]
     pub fn bin_freq(&self, index: usize, sample_rate: f64, center_freq: f64) -> f64 {
         let offset = index as f64 - (self.size() as f64 / 2.0);
         center_freq + offset * sample_rate / self.size() as f64

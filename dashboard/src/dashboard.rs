@@ -16,7 +16,6 @@ pub struct Dashboard {
 }
 
 impl Dashboard {
-    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -48,7 +47,6 @@ impl Dashboard {
     }
 
     /// Networks matching `filter` (SSID or BSSID, case-insensitive; empty matches all), sorted.
-    #[must_use]
     pub fn sorted_networks(&self, key: SortKey, filter: &str) -> Vec<&Network> {
         let needle = filter.to_lowercase();
         let mut v = self
@@ -69,7 +67,6 @@ impl Dashboard {
     }
 
     /// Clients matching `filter`, most talkative first.
-    #[must_use]
     pub fn sorted_clients(&self, filter: &str) -> Vec<&Client> {
         let needle = filter.to_lowercase();
         let mut v = self
@@ -86,30 +83,25 @@ impl Dashboard {
         self.networks().values().filter_map(Network::channel).collect()
     }
 
-    #[must_use]
     pub fn networks(&self) -> &HashMap<Mac, Network> {
         &self.networks
     }
 
-    #[must_use]
     pub fn clients(&self) -> &HashMap<Mac, Client> {
         &self.clients
     }
 
     /// The most recent firmware status line, if one has arrived.
-    #[must_use]
     pub fn status(&self) -> Option<Status> {
         self.status
     }
 
-    #[must_use]
     pub fn records(&self) -> u64 {
         self.records
     }
 
     /// Lines that did not parse. A few are boot-log noise; a flood means the
     /// baud rate or the port is wrong.
-    #[must_use]
     pub fn unparsed(&self) -> u64 {
         self.unparsed
     }

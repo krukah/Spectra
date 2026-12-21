@@ -65,80 +65,65 @@ impl Network {
         self.history_mut().push_back(o.rssi());
     }
 
-    #[must_use]
     pub fn age_ms(&self, now_ms: u64) -> u64 {
         now_ms.saturating_sub(self.last_seen_ms())
     }
 
-    #[must_use]
     pub fn display_ssid(&self) -> &str {
         self.ssid().unwrap_or("<hidden>")
     }
 
     /// Case-insensitive match of an already lowercased `needle` on SSID or BSSID.
-    #[must_use]
     pub fn matches(&self, needle: &str) -> bool {
         needle.is_empty()
             || self.display_ssid().to_lowercase().contains(needle)
             || self.bssid().to_string().to_lowercase().contains(needle)
     }
 
-    #[must_use]
     pub fn bssid(&self) -> Mac {
         self.bssid
     }
 
-    #[must_use]
     pub fn ssid(&self) -> Option<&str> {
         self.ssid.as_deref()
     }
 
-    #[must_use]
     pub fn channel(&self) -> Option<u8> {
         self.channel
     }
 
-    #[must_use]
     pub fn rssi(&self) -> i32 {
         self.rssi
     }
 
-    #[must_use]
     pub fn rssi_best(&self) -> i32 {
         self.rssi_best
     }
 
-    #[must_use]
     pub fn frames(&self) -> u64 {
         self.frames
     }
 
-    #[must_use]
     pub fn beacons(&self) -> u64 {
         self.beacons
     }
 
-    #[must_use]
     pub fn probe_responses(&self) -> u64 {
         self.probe_responses
     }
 
-    #[must_use]
     pub fn deauths(&self) -> u64 {
         self.deauths
     }
 
-    #[must_use]
     pub fn first_seen_ms(&self) -> u64 {
         self.first_seen_ms
     }
 
-    #[must_use]
     pub fn last_seen_ms(&self) -> u64 {
         self.last_seen_ms
     }
 
-    #[must_use]
     pub fn history(&self) -> &VecDeque<i32> {
         &self.history
     }

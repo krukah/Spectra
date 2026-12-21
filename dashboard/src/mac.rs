@@ -12,7 +12,6 @@ impl From<[u8; 6]> for Mac {
 
 impl Mac {
     /// `aa:bb:cc:dd:ee:ff`, either case; `None` for anything else.
-    #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let mut out = [0u8; 6];
         let mut parts = s.split(':');
@@ -29,26 +28,22 @@ impl Mac {
         Some(Self(out))
     }
 
-    #[must_use]
     pub fn octets(&self) -> &[u8; 6] {
         &self.0
     }
 
     /// The first three octets, the IEEE-assigned prefix.
-    #[must_use]
     pub fn oui(&self) -> [u8; 3] {
         let Self([a, b, c, ..]) = *self;
         [a, b, c]
     }
 
     /// Bit 1 of the first octet: a locally administered, typically randomised, address.
-    #[must_use]
     pub fn is_locally_administered(&self) -> bool {
         self.0[0] & 0x02 != 0
     }
 
     /// Bit 0 of the first octet: a group address. Broadcast `FF:FF:...` is the common case.
-    #[must_use]
     pub fn is_multicast(&self) -> bool {
         self.0[0] & 0x01 != 0
     }

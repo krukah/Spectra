@@ -3,7 +3,6 @@
 pub struct Rng(u32);
 
 impl Rng {
-    #[must_use]
     pub fn new(seed: u32) -> Self {
         Self(if seed == 0 { 0x2545_F491 } else { seed })
     }

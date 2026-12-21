@@ -168,6 +168,7 @@ EXAMPLES
             PathBuf::from("dashboard/oui.csv"),
             Self::config_dir()?.join("spectra/oui.csv"),
         ];
+        // lint:allow(forwarding-closure) find hands &PathBuf; Path::exists wants &Path, no path type-checks
         candidates.into_iter().find(|p| p.exists())
     }
 

@@ -17,7 +17,6 @@ pub struct Frame {
 
 impl Frame {
     /// Validate and decode. `None` unless the CRC clears, the decoder's one defence against noise.
-    #[must_use]
     pub fn parse(raw: &[u8]) -> Option<Self> {
         if raw.len() != 14 && raw.len() != 7 {
             return None;
@@ -60,74 +59,67 @@ impl Frame {
     }
 
     /// Expected frame length in bits for a downlink format.
-    #[must_use]
     pub fn bits_for(df: u8) -> usize {
         if df >= 16 { LONG_BITS } else { SHORT_BITS }
     }
 
     /// Real CRC-valid frames: KLM1023's identification, then an even and an odd
     /// airborne position from 40621D, a matched pair that resolves a coordinate.
-    #[must_use]
     pub fn demo_messages() -> Vec<Vec<u8>> {
         [
             "8D4840D6202CC371C32CE0576098",
             "8D40621D58C382D690C8AC2863A7",
             "8D40621D58C386435CC412692AD6",
         ]
-        .iter()
-        .filter_map(|s| s.unhex())
+        .into_iter()
+        .filter_map(str::unhex)
         .collect()
     }
 
     /// The raw bytes, parity included.
-    #[must_use]
     pub fn raw(&self) -> &[u8] {
         &self.raw
     }
 
     /// Downlink format, the top 5 bits. 17 is ADS-B extended squitter.
-    #[must_use]
     pub fn df(&self) -> u8 {
         self.df
     }
 
     /// 24-bit aircraft address, for DF17/18.
-    #[must_use]
     pub fn icao(&self) -> Option<u32> {
         self.icao
     }
 
     /// Type code, the top 5 bits of the ME field.
-    #[must_use]
     pub fn tc(&self) -> Option<u8> {
         self.tc
     }
 
     /// Flight identification, for TC 1..=4.
-    #[must_use]
     pub fn callsign(&self) -> Option<&str> {
         self.callsign.as_deref()
     }
 
     /// Barometric altitude in feet, for airborne position TC 9..=18.
-    #[must_use]
     pub fn altitude_ft(&self) -> Option<i32> {
         self.altitude_ft
     }
 
     /// Raw compact position, for TC 9..=18; a [`super::Tracker`] pairs it into a coordinate.
-    #[must_use]
     pub fn cpr(&self) -> Option<Cpr> {
         self.cpr
     }
 
     /// The tab-separated record line, with `-` for absent fields and `pos` the CPR fix, if any.
-    #[must_use]
     pub fn record(&self, pos: Option<(f64, f64)>) -> String {
         let icao = self.icao().map_or_else(|| "-".into(), |v| format!("{v:06X}"));
-        let tc = self.tc().map_or_else(|| "-".into(), |v| v.to_string());
+        let tc = self.tc().as_ref().map_or_else(|| "-".into(), ToString::to_string);
         let callsign = self.callsign().unwrap_or("-");
-        let alt = self.altitude_ft().map_or_else(|| "-".into(), |v| v.to_string());
+        let alt = self
+            .altitude_ft()
+            .as_ref()
+            .map_or_else(|| "-".into(), ToString::to_string);
         let (lat, lon) =
             pos.map_or_else(|| ("-".into(), "-".into()), |(la, lo)| (format!("{la:.5}"), format!("{lo:.5}")));
         format!("A\t{icao}\t{}\t{tc}\t{callsign}\t{alt}\t{lat}\t{lon}", self.df())

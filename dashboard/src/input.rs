@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fmt;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
@@ -27,6 +28,7 @@ impl Input {
         let entries = std::fs::read_dir("/dev")
             .ok()?
             .filter_map(Result::ok)
+            // lint:allow(forwarding-closure) an owned DirEntry; DirEntry::path takes &self
             .map(|e| e.path())
             .collect::<Vec<PathBuf>>();
         let named = |needle: &str| {
@@ -34,7 +36,7 @@ impl Input {
                 .iter()
                 .find(|p| {
                     p.file_name()
-                        .and_then(|n| n.to_str())
+                        .and_then(OsStr::to_str)
                         .is_some_and(|n| n.starts_with(needle))
                 })
                 .cloned()

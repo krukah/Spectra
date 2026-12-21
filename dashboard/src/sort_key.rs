@@ -9,7 +9,6 @@ pub enum SortKey {
 }
 
 impl SortKey {
-    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Rssi => "signal",

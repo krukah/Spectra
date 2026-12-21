@@ -14,7 +14,6 @@ pub struct Client {
 }
 
 impl Client {
-    #[must_use]
     pub fn new(o: &Obs, now_ms: u64) -> Self {
         Self {
             mac: o.source(),
@@ -36,13 +35,11 @@ impl Client {
         }
     }
 
-    #[must_use]
     pub fn age_ms(&self, now_ms: u64) -> u64 {
         now_ms.saturating_sub(self.last_seen_ms())
     }
 
     /// Case-insensitive match of an already lowercased `needle` on MAC or a remembered SSID.
-    #[must_use]
     pub fn matches(&self, needle: &str) -> bool {
         needle.is_empty()
             || self.mac().to_string().to_lowercase().contains(needle)
@@ -50,7 +47,6 @@ impl Client {
     }
 
     /// The remembered SSIDs, comma-joined, or a note that it only broadcasts.
-    #[must_use]
     pub fn remembers(&self) -> String {
         if self.known_ssids().is_empty() {
             "(broadcast only)".to_string()
@@ -59,33 +55,27 @@ impl Client {
         }
     }
 
-    #[must_use]
     pub fn mac(&self) -> Mac {
         self.mac
     }
 
-    #[must_use]
     pub fn probes(&self) -> u64 {
         self.probes
     }
 
-    #[must_use]
     pub fn rssi(&self) -> i32 {
         self.rssi
     }
 
     /// Networks this device has asked for by name, i.e. ones it remembers.
-    #[must_use]
     pub fn known_ssids(&self) -> &BTreeSet<String> {
         &self.known_ssids
     }
 
-    #[must_use]
     pub fn first_seen_ms(&self) -> u64 {
         self.first_seen_ms
     }
 
-    #[must_use]
     pub fn last_seen_ms(&self) -> u64 {
         self.last_seen_ms
     }

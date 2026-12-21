@@ -38,7 +38,6 @@ pub struct App {
 
 impl App {
     /// The process arguments, program name dropped.
-    #[must_use]
     pub fn from_env() -> Self {
         Self {
             args: std::env::args().skip(1).collect(),
