@@ -24,29 +24,32 @@ pub struct Demod {
 }
 
 impl Demod {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// The counters so far.
+    #[must_use]
     pub fn stats(&self) -> Stats {
         self.stats
     }
 
     /// Consume a block of IQ, appending any validated frames to `out`.
     pub fn push(&mut self, iq: &[Iq], out: &mut Vec<Frame>) {
-        self.stats.consume(iq.len());
-        iq.magnitude(&mut self.mag);
-        self.carry.extend_from_slice(&self.mag);
+        let Self { mag, carry, stats } = self;
+        stats.consume(iq.len());
+        iq.magnitude(mag);
+        carry.extend_from_slice(mag);
         let examined = self.scan(out);
         // Keep the unexamined tail so a frame spanning two blocks still decodes.
-        self.carry.drain(..examined);
+        self.carry_mut().drain(..examined);
     }
 
     /// Flush any remaining buffered samples. Call at end of stream.
     pub fn finish(&mut self, out: &mut Vec<Frame>) {
         self.scan(out);
-        self.carry.clear();
+        self.carry_mut().clear();
     }
 
     /// Append `msg` to `out` as pulse-position samples with `noise` on both axes.
@@ -70,7 +73,7 @@ impl Demod {
     /// Decode every whole-frame window in the carry, returning how far it got.
     fn scan(&mut self, out: &mut Vec<Frame>) -> usize {
         let mut i = 0;
-        while i + MAX_FRAME_SAMPLES <= self.carry.len() {
+        while i + MAX_FRAME_SAMPLES <= self.carry().len() {
             if let Some(frame) = self.decode_at(i) {
                 out.push(frame);
                 // Overlapping detections of one transmission are duplicates.
@@ -83,11 +86,11 @@ impl Demod {
     }
 
     fn decode_at(&mut self, i: usize) -> Option<Frame> {
-        if !Self::preamble_matches(&self.carry[i..]) {
+        if !Self::preamble_matches(&self.carry()[i..]) {
             return None;
         }
         let base = i + PREAMBLE_SAMPLES;
-        let m = &self.carry;
+        let m = &self.carry();
         // Pulse position: energy in the first half-bit means 1, second means 0.
         let bit = |k: usize| -> bool { m[base + 2 * k] > m[base + 2 * k + 1] };
 
@@ -103,12 +106,11 @@ impl Demod {
         }
 
         let frame = Frame::parse(&bytes);
-        self.stats.candidate(frame.is_some());
+        self.stats_mut().candidate(frame.is_some());
         frame
     }
 
     /// Does the window starting at `m[0]` look like the 8 µs Mode S preamble?
-    #[expect(clippy::cast_precision_loss, reason = "the divisors are the preamble's 4 and 6 offsets")]
     fn preamble_matches(m: &[f32]) -> bool {
         if m.len() < PREAMBLE_SAMPLES {
             return false;
@@ -116,6 +118,18 @@ impl Demod {
         let high = PREAMBLE_HIGH.iter().map(|&o| m[o]).sum::<f32>() / PREAMBLE_HIGH.len() as f32;
         let low = PREAMBLE_LOW.iter().map(|&o| m[o]).sum::<f32>() / PREAMBLE_LOW.len() as f32;
         high > 0.0 && high > low * PREAMBLE_RATIO
+    }
+
+    fn carry(&self) -> &[f32] {
+        self.carry.as_slice()
+    }
+
+    fn carry_mut(&mut self) -> &mut Vec<f32> {
+        &mut self.carry
+    }
+
+    fn stats_mut(&mut self) -> &mut Stats {
+        &mut self.stats
     }
 }
 

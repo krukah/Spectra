@@ -6,7 +6,7 @@ pub trait Unhex {
 
 impl Unhex for str {
     fn unhex(&self) -> Option<Vec<u8>> {
-        let s: String = self.chars().filter(|c| !c.is_whitespace()).collect();
+        let s = self.chars().filter(|c| !c.is_whitespace()).collect::<String>();
         if !s.len().is_multiple_of(2) {
             return None;
         }

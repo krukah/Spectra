@@ -1,6 +1,8 @@
 //! Layer 5: seeing the spectrum. One FFT per row, rendered as xterm-256 colour
 //! and stacked over time, so it needs no GUI toolkit.
 
+use std::fmt::Write;
+
 /// Dark blue → cyan → green → yellow → red → white, as xterm-256 indices.
 const PALETTE: [u8; 20] = [
     16, 17, 18, 19, 20, 21, 26, 31, 37, 42, 47, 82, 154, 190, 226, 220, 208, 202, 196, 231,
@@ -17,6 +19,7 @@ pub struct Waterfall {
 }
 
 impl Waterfall {
+    #[must_use]
     pub fn new(width: usize, color: bool) -> Self {
         Self {
             width: width.max(16),
@@ -29,7 +32,7 @@ impl Waterfall {
     /// Track the 20th and 99.5th percentiles per row, so the display calibrates
     /// itself whatever the device's gain does to absolute dB levels.
     pub fn autoscale(&mut self, bins: &[f32]) {
-        let mut sorted: Vec<f32> = bins.iter().copied().filter(|v| v.is_finite()).collect();
+        let mut sorted = bins.iter().copied().filter(|v| v.is_finite()).collect::<Vec<f32>>();
         if sorted.is_empty() {
             return;
         }
@@ -38,8 +41,8 @@ impl Waterfall {
         let lo = pct(0.20);
         let hi = pct(0.995).max(lo + 6.0);
         // Smooth so the display does not flicker between rows.
-        self.floor = self.floor * 0.8 + lo * 0.2;
-        self.ceiling = self.ceiling * 0.8 + hi * 0.2;
+        *self.floor_mut() = self.floor() * 0.8 + lo * 0.2;
+        *self.ceiling_mut() = self.ceiling() * 0.8 + hi * 0.2;
     }
 
     /// Render one FFT result as a terminal line, reducing bins to the width by
@@ -48,31 +51,32 @@ impl Waterfall {
         if bins.is_empty() {
             return String::new();
         }
-        let mut out = String::with_capacity(self.width * 12);
-        let span = (self.ceiling - self.floor).max(1e-6);
+        let mut out = String::with_capacity(self.width() * 12);
+        let span = (self.ceiling() - self.floor()).max(1e-6);
 
-        for x in 0..self.width {
-            let start = x * bins.len() / self.width;
-            let end = (((x + 1) * bins.len()) / self.width).max(start + 1).min(bins.len());
+        for x in 0..self.width() {
+            let start = x * bins.len() / self.width();
+            let end = (((x + 1) * bins.len()) / self.width()).max(start + 1).min(bins.len());
             let peak = bins[start..end].iter().copied().fold(f32::MIN, f32::max);
 
-            let t = ((peak - self.floor) / span).clamp(0.0, 1.0);
-            if self.color {
+            let t = ((peak - self.floor()) / span).clamp(0.0, 1.0);
+            if self.color() {
                 let idx = PALETTE[Self::index((t * Self::real(PALETTE.len() - 1)).round())];
-                out.push_str(&format!("\x1b[38;5;{idx}m\u{2588}"));
+                let _ = write!(out, "\x1b[38;5;{idx}m\u{2588}");
             } else {
                 const RAMP: &[u8] = b" .:-=+*#%@";
                 let c = RAMP[Self::index((t * Self::real(RAMP.len() - 1)).round())];
                 out.push(char::from(c));
             }
         }
-        if self.color {
+        if self.color() {
             out.push_str("\x1b[0m");
         }
         out
     }
 
     /// A frequency ruler for the bottom of the display.
+    #[must_use]
     pub fn axis(&self, sample_rate: f64, center_freq: f64) -> String {
         let lo = (center_freq - sample_rate / 2.0) / 1e6;
         let mid = center_freq / 1e6;
@@ -80,24 +84,42 @@ impl Waterfall {
         let left = format!("{lo:.3}");
         let center = format!("{mid:.3} MHz");
         let right = format!("{hi:.3}");
-        let pad = self.width.saturating_sub(left.len() + center.len() + right.len());
+        let pad = self.width().saturating_sub(left.len() + center.len() + right.len());
         format!("{left}{}{center}{}{right}", " ".repeat(pad / 2), " ".repeat(pad - pad / 2))
     }
 
     /// A table length as a scale factor.
-    #[expect(clippy::cast_precision_loss, reason = "display tables and bin counts are far below 2^24")]
     fn real(n: usize) -> f32 {
         n as f32
     }
 
     /// A non-negative position within a table, truncated to its slot.
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "callers pass t in [0, 1] times the last index"
-    )]
     fn index(x: f32) -> usize {
         x as usize
+    }
+
+    fn ceiling(&self) -> f32 {
+        self.ceiling
+    }
+
+    fn ceiling_mut(&mut self) -> &mut f32 {
+        &mut self.ceiling
+    }
+
+    fn color(&self) -> bool {
+        self.color
+    }
+
+    fn floor(&self) -> f32 {
+        self.floor
+    }
+
+    fn floor_mut(&mut self) -> &mut f32 {
+        &mut self.floor
+    }
+
+    fn width(&self) -> usize {
+        self.width
     }
 }
 

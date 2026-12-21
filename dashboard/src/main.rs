@@ -13,7 +13,7 @@ use cli::Cli;
 use cli_error::CliError;
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = std::env::args().skip(1).collect::<Vec<String>>();
     Cli::parse(&args)
         .and_then(Cli::run)
         .map_or_else(CliError::report, |()| ExitCode::SUCCESS)

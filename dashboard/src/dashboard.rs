@@ -16,6 +16,7 @@ pub struct Dashboard {
 }
 
 impl Dashboard {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -24,22 +25,22 @@ impl Dashboard {
     pub fn ingest(&mut self, line: &str, now_ms: u64) {
         match Line::from(line) {
             Line::Observation(o) => self.observe(&o, now_ms),
-            Line::Status(s) => self.status = Some(s),
+            Line::Status(s) => *self.status_mut() = Some(s),
             Line::Other if line.trim().is_empty() => {}
-            Line::Other => self.unparsed += 1,
+            Line::Other => *self.unparsed_mut() += 1,
         }
     }
 
     /// A probe request comes from a client addressed to nobody; anything else describes an AP.
     fn observe(&mut self, o: &Obs, now_ms: u64) {
-        self.records += 1;
+        *self.records_mut() += 1;
         if o.kind() == Kind::ProbeRequest {
-            self.clients
+            self.clients_mut()
                 .entry(o.source())
                 .or_insert_with(|| Client::new(o, now_ms))
                 .update(o, now_ms);
         } else {
-            self.networks
+            self.networks_mut()
                 .entry(o.bssid())
                 .or_insert_with(|| Network::new(o, now_ms))
                 .update(o, now_ms);
@@ -47,9 +48,14 @@ impl Dashboard {
     }
 
     /// Networks matching `filter` (SSID or BSSID, case-insensitive; empty matches all), sorted.
+    #[must_use]
     pub fn sorted_networks(&self, key: SortKey, filter: &str) -> Vec<&Network> {
         let needle = filter.to_lowercase();
-        let mut v: Vec<&Network> = self.networks.values().filter(|n| n.matches(&needle)).collect();
+        let mut v = self
+            .networks()
+            .values()
+            .filter(|n| n.matches(&needle))
+            .collect::<Vec<&Network>>();
         // RSSI is negative dBm, so strongest first is descending. Channel sorts
         // ascending, strongest first within each.
         match key {
@@ -63,39 +69,69 @@ impl Dashboard {
     }
 
     /// Clients matching `filter`, most talkative first.
+    #[must_use]
     pub fn sorted_clients(&self, filter: &str) -> Vec<&Client> {
         let needle = filter.to_lowercase();
-        let mut v: Vec<&Client> = self.clients.values().filter(|c| c.matches(&needle)).collect();
+        let mut v = self
+            .clients()
+            .values()
+            .filter(|c| c.matches(&needle))
+            .collect::<Vec<&Client>>();
         v.sort_by_key(|c| Reverse(c.probes()));
         v
     }
 
     /// Distinct channels carrying traffic: a quick read on whether hopping runs.
     pub fn channels_seen(&self) -> BTreeSet<u8> {
-        self.networks.values().filter_map(Network::channel).collect()
+        self.networks().values().filter_map(Network::channel).collect()
     }
 
+    #[must_use]
     pub fn networks(&self) -> &HashMap<Mac, Network> {
         &self.networks
     }
 
+    #[must_use]
     pub fn clients(&self) -> &HashMap<Mac, Client> {
         &self.clients
     }
 
     /// The most recent firmware status line, if one has arrived.
+    #[must_use]
     pub fn status(&self) -> Option<Status> {
         self.status
     }
 
+    #[must_use]
     pub fn records(&self) -> u64 {
         self.records
     }
 
     /// Lines that did not parse. A few are boot-log noise; a flood means the
     /// baud rate or the port is wrong.
+    #[must_use]
     pub fn unparsed(&self) -> u64 {
         self.unparsed
+    }
+
+    fn clients_mut(&mut self) -> &mut HashMap<Mac, Client> {
+        &mut self.clients
+    }
+
+    fn networks_mut(&mut self) -> &mut HashMap<Mac, Network> {
+        &mut self.networks
+    }
+
+    fn records_mut(&mut self) -> &mut u64 {
+        &mut self.records
+    }
+
+    fn status_mut(&mut self) -> &mut Option<Status> {
+        &mut self.status
+    }
+
+    fn unparsed_mut(&mut self) -> &mut u64 {
+        &mut self.unparsed
     }
 }
 

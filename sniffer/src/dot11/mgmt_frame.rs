@@ -7,7 +7,7 @@ pub struct MgmtFrame {
     subtype: MgmtSubtype,
     source: [u8; 6],
     bssid: [u8; 6],
-    ssid: [u8; Self::MAX_SSID_LEN],
+    ssid_bytes: [u8; Self::MAX_SSID_LEN],
     ssid_len: u8,
     channel: Option<u8>,
 }
@@ -49,7 +49,7 @@ impl MgmtFrame {
             subtype,
             source,
             bssid,
-            ssid: [0u8; Self::MAX_SSID_LEN],
+            ssid_bytes: [0u8; Self::MAX_SSID_LEN],
             ssid_len: 0,
             channel: None,
         };
@@ -79,7 +79,28 @@ impl MgmtFrame {
 
     /// SSID bytes: may be non-UTF-8, may be empty (hidden or wildcard).
     pub fn ssid(&self) -> &[u8] {
-        &self.ssid[..usize::from(self.ssid_len)]
+        &self.ssid_bytes()[..usize::from(self.ssid_len())]
+    }
+
+    /// The SSID buffer, `MAX_SSID_LEN` bytes of which `ssid_len` are set.
+    fn ssid_bytes(&self) -> &[u8; Self::MAX_SSID_LEN] {
+        &self.ssid_bytes
+    }
+
+    fn ssid_bytes_mut(&mut self) -> &mut [u8; Self::MAX_SSID_LEN] {
+        &mut self.ssid_bytes
+    }
+
+    fn ssid_len(&self) -> u8 {
+        self.ssid_len
+    }
+
+    fn ssid_len_mut(&mut self) -> &mut u8 {
+        &mut self.ssid_len
+    }
+
+    fn channel_mut(&mut self) -> &mut Option<u8> {
+        &mut self.channel
     }
 
     /// Walk the tagged information elements, each `[id, len, len bytes...]`,
@@ -92,12 +113,12 @@ impl MgmtFrame {
             match id {
                 Self::EID_SSID => {
                     let n = core::cmp::min(len, Self::MAX_SSID_LEN);
-                    self.ssid[..n].copy_from_slice(&body[..n]);
-                    self.ssid_len = n as u8;
+                    self.ssid_bytes_mut()[..n].copy_from_slice(&body[..n]);
+                    *self.ssid_len_mut() = n as u8;
                 }
                 Self::EID_DS_PARAMS => {
                     if let Some(&ch) = body.first() {
-                        self.channel = Some(ch);
+                        *self.channel_mut() = Some(ch);
                     }
                 }
                 _ => {}

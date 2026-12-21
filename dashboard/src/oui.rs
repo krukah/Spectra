@@ -12,6 +12,7 @@ pub struct Oui {
 }
 
 impl Oui {
+    #[must_use]
     pub fn empty() -> Self {
         Self::default()
     }
@@ -21,6 +22,7 @@ impl Oui {
     }
 
     /// Best-effort parse; unrecognised lines are skipped rather than failing.
+    #[must_use]
     pub fn parse(text: &str) -> Self {
         let mut map = HashMap::new();
         for (prefix, org) in text
@@ -32,10 +34,12 @@ impl Oui {
         Self { map }
     }
 
+    #[must_use]
     pub fn len(&self) -> usize {
         self.map.len()
     }
 
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.map.is_empty()
     }
@@ -45,11 +49,12 @@ impl Oui {
         if mac.is_locally_administered() {
             return None;
         }
-        self.map.get(&mac.oui()).map(String::as_str)
+        self.map().get(&mac.oui()).map(String::as_str)
     }
 
     /// A vendor column cell: a name, `randomized`, `broadcast`, or `-`. A blank
     /// cell would hide that a device is deliberately anonymous.
+    #[must_use]
     pub fn describe(&self, mac: &Mac) -> String {
         if mac.is_multicast() {
             return "broadcast".into();
@@ -115,6 +120,10 @@ impl Oui {
             u8::from_str_radix(&s[2..4], 16).ok()?,
             u8::from_str_radix(&s[4..6], 16).ok()?,
         ])
+    }
+
+    fn map(&self) -> &HashMap<[u8; 3], String> {
+        &self.map
     }
 }
 

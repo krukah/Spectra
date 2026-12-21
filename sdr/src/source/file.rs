@@ -32,20 +32,25 @@ impl FileSource {
             }),
         }
     }
+
+    fn path(&self) -> &str {
+        self.path.as_str()
+    }
 }
 
 impl IqSource for FileSource {
     fn read(&mut self, buf: &mut [Iq]) -> Result<usize, Error> {
-        self.raw.resize(buf.len() * 2, 0);
+        let Self { reader, raw, .. } = self;
+        raw.resize(buf.len() * 2, 0);
         let mut filled = 0;
         // Short reads are normal; loop to whole pairs or EOF, dropping a final half-pair.
-        while filled < self.raw.len() {
-            match self.reader.read(&mut self.raw[filled..])? {
+        while filled < raw.len() {
+            match reader.read(&mut raw[filled..])? {
                 0 => break,
                 n => filled += n,
             }
         }
-        for (slot, &[i, q]) in buf.iter_mut().zip(self.raw[..filled].as_chunks::<2>().0) {
+        for (slot, &[i, q]) in buf.iter_mut().zip(raw[..filled].as_chunks::<2>().0) {
             *slot = Iq::new((f32::from(i) - 127.5) / 127.5, (f32::from(q) - 127.5) / 127.5);
         }
         Ok(filled / 2)
@@ -60,6 +65,6 @@ impl IqSource for FileSource {
     }
 
     fn describe(&self) -> String {
-        format!("file:{}", self.path)
+        format!("file:{}", self.path())
     }
 }

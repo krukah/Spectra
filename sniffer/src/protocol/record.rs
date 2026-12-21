@@ -22,8 +22,8 @@ impl<'a> Record<'a> {
     /// too small (the record is dropped rather than truncated).
     pub fn write(&self, buf: &mut [u8]) -> Option<usize> {
         let mut w = ByteWriter::new(buf);
-        let rssi = self.rssi;
-        let tag = match self.frame.subtype() {
+        let rssi = self.rssi();
+        let tag = match self.frame().subtype() {
             MgmtSubtype::Beacon => "B",
             MgmtSubtype::ProbeResponse => "R",
             MgmtSubtype::ProbeRequest => "Q",
@@ -32,15 +32,23 @@ impl<'a> Record<'a> {
 
         w.write_str(tag).ok()?;
         w.write_char('\t').ok()?;
-        w.mac(self.frame.bssid()).ok()?;
+        w.mac(self.frame().bssid()).ok()?;
         w.write_char('\t').ok()?;
-        w.mac(self.frame.source()).ok()?;
-        match self.frame.channel() {
+        w.mac(self.frame().source()).ok()?;
+        match self.frame().channel() {
             Some(ch) => write!(w, "\t{rssi}\t{ch}\t").ok()?,
             None => write!(w, "\t{rssi}\t?\t").ok()?,
         }
-        w.ssid(self.frame.ssid()).ok()?;
+        w.ssid(self.frame().ssid()).ok()?;
         w.write_char('\n').ok()?;
         Some(w.written())
+    }
+
+    fn frame(&self) -> &'a MgmtFrame {
+        self.frame
+    }
+
+    fn rssi(&self) -> i32 {
+        self.rssi
     }
 }

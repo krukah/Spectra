@@ -16,11 +16,11 @@ impl Status {
         let mut matched = 0;
         for (k, n) in rest.split_whitespace().filter_map(Self::pair) {
             let slot = match k {
-                "up" => &mut s.up_secs,
-                "seen" => &mut s.seen,
-                "mgmt" => &mut s.mgmt,
-                "drop" => &mut s.dropped,
-                "sent" => &mut s.sent,
+                "up" => s.up_secs_mut(),
+                "seen" => s.seen_mut(),
+                "mgmt" => s.mgmt_mut(),
+                "drop" => s.dropped_mut(),
+                "sent" => s.sent_mut(),
                 _ => continue,
             };
             *slot = n;
@@ -36,24 +36,49 @@ impl Status {
         Some((k, v.trim_end_matches('s').parse().ok()?))
     }
 
+    #[must_use]
     pub fn up_secs(&self) -> u64 {
         self.up_secs
     }
 
+    #[must_use]
     pub fn seen(&self) -> u64 {
         self.seen
     }
 
+    #[must_use]
     pub fn mgmt(&self) -> u64 {
         self.mgmt
     }
 
+    #[must_use]
     pub fn dropped(&self) -> u64 {
         self.dropped
     }
 
+    #[must_use]
     pub fn sent(&self) -> u64 {
         self.sent
+    }
+
+    fn dropped_mut(&mut self) -> &mut u64 {
+        &mut self.dropped
+    }
+
+    fn mgmt_mut(&mut self) -> &mut u64 {
+        &mut self.mgmt
+    }
+
+    fn seen_mut(&mut self) -> &mut u64 {
+        &mut self.seen
+    }
+
+    fn sent_mut(&mut self) -> &mut u64 {
+        &mut self.sent
+    }
+
+    fn up_secs_mut(&mut self) -> &mut u64 {
+        &mut self.up_secs
     }
 }
 

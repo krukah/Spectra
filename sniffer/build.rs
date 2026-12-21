@@ -21,7 +21,7 @@ impl LinkerError {
 
     /// Only undefined symbols have a hint; "missing-lib" has nothing helpful yet.
     fn report(&self) -> io::Result<ExitCode> {
-        if self.kind != "undefined-symbol" {
+        if self.kind() != "undefined-symbol" {
             return Ok(ExitCode::FAILURE);
         }
         if let Some(hint) = self.hint() {
@@ -31,7 +31,7 @@ impl LinkerError {
     }
 
     fn hint(&self) -> Option<&'static str> {
-        match self.what.as_str() {
+        match self.what() {
             what if what.starts_with("_defmt_") => Some(
                 "`defmt` not found - make sure `defmt.x` is added as a linker script and you have included `use defmt_rtt as _;`",
             ),
@@ -54,6 +54,14 @@ impl LinkerError {
             }
             _ => None,
         }
+    }
+
+    fn kind(&self) -> &str {
+        self.kind.as_str()
+    }
+
+    fn what(&self) -> &str {
+        self.what.as_str()
     }
 }
 
