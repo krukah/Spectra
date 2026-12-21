@@ -12,7 +12,6 @@ pub struct Tracker {
 }
 
 impl Tracker {
-    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -25,12 +24,10 @@ impl Tracker {
     }
 
     /// Aircraft with at least one report.
-    #[must_use]
     pub fn len(&self) -> usize {
         self.aircraft.len()
     }
 
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.aircraft.is_empty()
     }

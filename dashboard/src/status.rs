@@ -36,27 +36,22 @@ impl Status {
         Some((k, v.trim_end_matches('s').parse().ok()?))
     }
 
-    #[must_use]
     pub fn up_secs(&self) -> u64 {
         self.up_secs
     }
 
-    #[must_use]
     pub fn seen(&self) -> u64 {
         self.seen
     }
 
-    #[must_use]
     pub fn mgmt(&self) -> u64 {
         self.mgmt
     }
 
-    #[must_use]
     pub fn dropped(&self) -> u64 {
         self.dropped
     }
 
-    #[must_use]
     pub fn sent(&self) -> u64 {
         self.sent
     }

@@ -9,7 +9,7 @@ pub trait Envelope {
 impl Envelope for [Iq] {
     fn magnitude(&self, out: &mut Vec<f32>) {
         out.clear();
-        out.extend(self.iter().map(|s| s.norm()));
+        out.extend(self.iter().copied().map(Iq::norm));
     }
 }
 

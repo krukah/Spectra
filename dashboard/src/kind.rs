@@ -11,7 +11,6 @@ pub enum Kind {
 
 impl Kind {
     /// The one-character record tag; `None` for anything longer or empty.
-    #[must_use]
     pub fn from_tag(tag: &str) -> Option<Self> {
         let mut chars = tag.chars();
         let c = chars.next()?;
@@ -27,7 +26,6 @@ impl Kind {
         })
     }
 
-    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Beacon => "beacon",

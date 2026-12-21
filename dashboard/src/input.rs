@@ -1,5 +1,6 @@
+use std::ffi::OsStr;
 use std::fmt;
-use std::fs::File;
+use std::fs::{DirEntry, File};
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -27,14 +28,16 @@ impl Input {
         let entries = std::fs::read_dir("/dev")
             .ok()?
             .filter_map(Result::ok)
-            .map(|e| e.path())
+            .collect::<Vec<DirEntry>>()
+            .iter()
+            .map(DirEntry::path)
             .collect::<Vec<PathBuf>>();
         let named = |needle: &str| {
             entries
                 .iter()
                 .find(|p| {
                     p.file_name()
-                        .and_then(|n| n.to_str())
+                        .and_then(OsStr::to_str)
                         .is_some_and(|n| n.starts_with(needle))
                 })
                 .cloned()

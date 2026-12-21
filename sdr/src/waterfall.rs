@@ -19,7 +19,6 @@ pub struct Waterfall {
 }
 
 impl Waterfall {
-    #[must_use]
     pub fn new(width: usize, color: bool) -> Self {
         Self {
             width: width.max(16),
@@ -32,6 +31,7 @@ impl Waterfall {
     /// Track the 20th and 99.5th percentiles per row, so the display calibrates
     /// itself whatever the device's gain does to absolute dB levels.
     pub fn autoscale(&mut self, bins: &[f32]) {
+        // lint:allow(forwarding-closure) filter hands &f32; f32::is_finite takes f32 by value
         let mut sorted = bins.iter().copied().filter(|v| v.is_finite()).collect::<Vec<f32>>();
         if sorted.is_empty() {
             return;
@@ -76,7 +76,6 @@ impl Waterfall {
     }
 
     /// A frequency ruler for the bottom of the display.
-    #[must_use]
     pub fn axis(&self, sample_rate: f64, center_freq: f64) -> String {
         let lo = (center_freq - sample_rate / 2.0) / 1e6;
         let mid = center_freq / 1e6;
