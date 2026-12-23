@@ -3,7 +3,8 @@ use crate::{Error, Iq};
 /// A source of complex baseband samples.
 pub trait IqSource {
     /// Fill as much of `buf` as possible, returning the count written. `Ok(0)`
-    /// means exhausted for good; a live radio blocks instead.
+    /// means exhausted for good; a live radio blocks instead. The samples of one
+    /// read are always gapless.
     fn read(&mut self, buf: &mut [Iq]) -> Result<usize, Error>;
 
     /// Samples per second, which is the observed bandwidth around [`center_freq`](Self::center_freq).
@@ -14,6 +15,12 @@ pub trait IqSource {
 
     /// Human-readable identification, for status lines.
     fn describe(&self) -> String;
+
+    /// Whether the last read carried straight on from the one before it. False when
+    /// time is missing between them, so nothing may be decoded across the seam.
+    fn contiguous(&self) -> bool {
+        true
+    }
 
     /// The `#` header line describing a run, emitted once at startup.
     fn header(&self) -> String {

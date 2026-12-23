@@ -15,7 +15,7 @@ USAGE:
   sdr info                     show build configuration
 
 OPTIONS:
-  --source <SPEC>   synthetic (default) | file:PATH | soapy[:ARGS]
+  --source <SPEC>   synthetic (default) | file:PATH | esp:PORT | soapy[:ARGS]
   --seconds <N>     stop after N seconds (default 10; 0 = run forever)
   --freq <MHz>      centre frequency        (default 1090.0)
   --rate <Msps>     sample rate             (default 2.0)
@@ -29,6 +29,7 @@ EXAMPLES:
   sdr adsb                                   # synthetic, proves the chain
   sdr adsb --source soapy --seconds 0        # live, needs --features soapy
   sdr waterfall --source soapy --freq 100.1 --rate 2.0
+  sdr waterfall --source esp:/dev/cu.usbmodem01 --freq 2437 --rate 40
 ";
 
 /// One invocation of the `sdr` binary.
@@ -113,7 +114,7 @@ impl App {
         writeln!(out, "soapy support: {support}")?;
         writeln!(out, "adsb center:   {:.3} MHz", CENTER_FREQ / 1e6)?;
         writeln!(out, "adsb rate:     {:.3} Msps", SAMPLE_RATE / 1e6)?;
-        writeln!(out, "sources:       synthetic, file:PATH{}", if soapy { ", soapy[:ARGS]" } else { "" })?;
+        writeln!(out, "sources:       synthetic, file:PATH, esp:PORT{}", if soapy { ", soapy[:ARGS]" } else { "" })?;
         Ok(())
     }
 

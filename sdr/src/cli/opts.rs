@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use crate::adsb::{CENTER_FREQ, Demod, Frame, SAMPLE_RATE, Tracker};
 use crate::dsp::Spectrum;
-use crate::source::{FileSource, IqSource, SyntheticSource};
+use crate::source::{EspSource, FileSource, IqSource, SyntheticSource};
 use crate::waterfall::Waterfall;
 use crate::{Error, Iq};
 
@@ -113,6 +113,9 @@ impl Opts {
                 break;
             }
             frames.clear();
+            if !src.contiguous() {
+                demod.finish(&mut frames);
+            }
             demod.push(&buf[..n], &mut frames);
             Self::emit(&frames, &mut tracker, out)?;
             // On a timer, not only when idle, so the counters stay visible under load.
@@ -186,6 +189,10 @@ impl Opts {
             "file" => {
                 let path = arg.ok_or(Error::MissingPath)?;
                 Ok(Box::new(FileSource::open(path, self.rate() * 1e6, self.freq() * 1e6)?))
+            }
+            "esp" => {
+                let port = arg.ok_or(Error::MissingPort)?;
+                Ok(Box::new(EspSource::open(port, self.rate() * 1e6, self.freq() * 1e6)?))
             }
             "soapy" => Self::soapy(arg, self.rate() * 1e6, self.freq() * 1e6, self.gain()),
             other => Err(Error::UnknownSource(other.to_string())),

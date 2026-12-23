@@ -53,8 +53,8 @@ impl Input {
         let (tx, rx) = mpsc::channel();
         match self {
             Self::Port(path) => {
-                Self::configure_tty(&path, baud)?;
                 let file = File::open(&path)?;
+                Self::configure_tty(&file, &path, baud)?;
                 thread::spawn(move || Self::pump(file, &tx, Duration::ZERO));
             }
             Self::Stdin => {
@@ -82,19 +82,15 @@ impl Input {
         }
     }
 
-    /// Put a serial device into raw mode at `baud` via `stty`, which every macOS
-    /// and Linux box has, instead of a serial crate. `-f` is BSD, `-F` Linux.
-    fn configure_tty(path: &Path, baud: u32) -> std::io::Result<()> {
-        let stty = |flag: &str| {
-            Command::new("stty")
-                .arg(flag)
-                .arg(path)
-                .arg(baud.to_string())
-                .arg("raw")
-                .arg("-echo")
-                .status()
-        };
-        let status = stty("-f").or_else(|_| stty("-F"))?;
+    /// Put an open serial device into raw mode at `baud` via `stty`, which every
+    /// macOS and Linux box has, instead of a serial crate. The port goes in as stdin
+    /// because BSD and GNU `stty` disagree on the flag that names a device.
+    fn configure_tty(port: &File, path: &Path, baud: u32) -> std::io::Result<()> {
+        let status = Command::new("stty")
+            .arg(baud.to_string())
+            .args(["raw", "-echo"])
+            .stdin(port.try_clone()?)
+            .status()?;
         if !status.success() {
             return Err(std::io::Error::other(format!(
                 "stty failed on {} — is another program holding the port?",
