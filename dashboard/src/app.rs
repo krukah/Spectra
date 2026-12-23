@@ -1,12 +1,15 @@
 mod dump;
 mod ui;
 
+#[cfg(test)]
+mod tests;
+
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
 
-use dashboard::{Dashboard, Oui, SortKey};
+use crate::{Dashboard, Oui, SortKey};
 
 /// The dashboard plus everything the screen needs to draw it.
 pub struct App {

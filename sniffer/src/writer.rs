@@ -71,7 +71,6 @@ impl Writer {
         let Some(n) = record.write(line) else { return };
         let _ = uart.write_async(&line[..n]).await;
         *sent = sent.wrapping_add(1);
-
         let probe_due = !*usb_up && last_probe.elapsed() >= Self::STATUS_EVERY;
         if *usb_up || probe_due {
             if probe_due {

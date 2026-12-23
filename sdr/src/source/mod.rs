@@ -8,6 +8,9 @@ mod rng;
 mod soapy;
 mod synthetic;
 
+#[cfg(test)]
+mod tests;
+
 pub use file::FileSource;
 pub use iq_source::IqSource;
 pub use rng::Rng;

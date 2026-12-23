@@ -4,5 +4,8 @@
 mod envelope;
 mod spectrum;
 
+#[cfg(test)]
+mod tests;
+
 pub use envelope::Envelope;
 pub use spectrum::Spectrum;

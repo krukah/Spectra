@@ -9,5 +9,8 @@ mod iq;
 pub mod source;
 pub mod waterfall;
 
+#[cfg(test)]
+mod tests;
+
 pub use error::Error;
 pub use iq::Iq;

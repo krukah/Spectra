@@ -1,7 +1,7 @@
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, Cell, Paragraph, Row, Table};
 
-use dashboard::{Client, Network};
+use crate::{Client, Network};
 
 use super::App;
 use crate::age::Age;
@@ -17,7 +17,6 @@ impl App {
             Constraint::Length(1),
         ])
         .areas(f.area());
-
         self.draw_header(f, header);
         self.draw_networks(f, networks);
         self.draw_clients(f, clients);
@@ -35,7 +34,6 @@ impl App {
             Span::raw("  "),
             Span::styled(format!("{} clients", d.clients().len()), Style::new().fg(Color::White).bold()),
         ];
-
         if let Some(s) = d.status() {
             // drop>0 means the firmware's writer fell behind, silently costing frames.
             let drop_color = if s.dropped() > 0 { Color::Yellow } else { Color::DarkGray };
@@ -47,24 +45,20 @@ impl App {
             spans.push(Span::raw("  "));
             spans.push(Span::styled(format!("drop {}", s.dropped()), Style::new().fg(drop_color)));
         }
-
         if self.paused() {
             spans.push(Span::raw("   "));
             spans.push(Span::styled(" PAUSED ", Style::new().bg(Color::Yellow).fg(Color::Black).bold()));
         }
-
         let channels = d.channels_seen();
         let ch_line = if channels.is_empty() {
             "no channels seen yet".to_string()
         } else {
             format!("channels: {}", channels.iter().map(ToString::to_string).collect::<Vec<_>>().join(" "))
         };
-
         let body = Text::from(vec![
             Line::from(spans),
             Line::from(Span::styled(ch_line, Style::new().fg(Color::DarkGray))),
         ]);
-
         f.render_widget(Paragraph::new(body).block(Block::bordered()), area);
     }
 
@@ -99,18 +93,15 @@ impl App {
             .into_iter()
             .map(|n| self.network_row(n))
             .collect::<Vec<Row>>();
-
         let shown = rows.len();
         let header = Row::new(vec!["SSID", "VENDOR", "BSSID", "CH", "dBm", "SIGNAL", "FRAMES", "AGE"])
             .style(Style::new().fg(Color::Black).bg(Color::Cyan).bold());
-
         let filter = if self.filter().is_empty() {
             String::new()
         } else {
             format!(", filter {:?}", self.filter())
         };
         let title = format!(" networks ({shown} shown, sorted by {}{filter}) ", self.sort().label());
-
         let table = Table::new(
             rows,
             [
@@ -126,7 +117,6 @@ impl App {
         )
         .header(header)
         .block(Block::bordered().title(title));
-
         f.render_widget(table, area);
     }
 
@@ -154,10 +144,8 @@ impl App {
             .take(usize::from(area.height.saturating_sub(3)))
             .map(|c| self.client_row(c))
             .collect::<Vec<Row>>();
-
         let header = Row::new(vec!["DEVICE", "VENDOR", "dBm", "PROBES", "REMEMBERS", "AGE"])
             .style(Style::new().fg(Color::Black).bg(Color::Magenta).bold());
-
         let table = Table::new(
             rows,
             [
@@ -171,7 +159,6 @@ impl App {
         )
         .header(header)
         .block(Block::bordered().title(format!(" clients — {} seen ", self.dash().clients().len())));
-
         f.render_widget(table, area);
     }
 
@@ -194,82 +181,5 @@ impl App {
             ))
         };
         f.render_widget(Paragraph::new(text), area);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use ratatui::Terminal;
-    use ratatui::backend::TestBackend;
-
-    use super::*;
-    use dashboard::{Dashboard, Oui};
-
-    impl App {
-        fn populated() -> Self {
-            let mut app = Self::new(Oui::empty(), "test".into());
-            for line in [
-                "B\t2C:AB:46:12:B2:A1\t2C:AB:46:12:B2:A1\t-52\t6\tBrighton Admin",
-                "B\t20:BE:CD:C9:98:96\t20:BE:CD:C9:98:96\t-83\t1\t<hidden>",
-                "Q\tFF:FF:FF:FF:FF:FF\t94:3C:C6:8F:D3:63\t-86\t?\tHomeWiFi",
-                "D\t2C:AB:46:12:B2:A1\t2C:AB:46:12:B2:A1\t-52\t6\tBrighton Admin",
-                "# up=42s seen=1234 mgmt=56 drop=7 sent=49",
-            ] {
-                app.dash.ingest(line, 1000);
-            }
-            app.now_ms = 5000;
-            app
-        }
-
-        fn rendered(&self, w: u16, h: u16) -> String {
-            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
-            term.draw(|f| self.draw(f))
-                .unwrap_or_else(|e| panic!("draw failed at {w}x{h}: {e}"));
-            term.backend()
-                .buffer()
-                .content()
-                .iter()
-                .map(ratatui::buffer::Cell::symbol)
-                .collect()
-        }
-    }
-
-    /// Layout maths is the classic TUI panic: render at sizes from generous to absurd.
-    #[test]
-    fn draws_at_any_terminal_size() {
-        let app = App::populated();
-        for (w, h) in [(200, 60), (120, 40), (80, 24), (60, 20), (40, 12), (20, 6), (8, 3)] {
-            app.rendered(w, h);
-        }
-    }
-
-    #[test]
-    fn draws_when_completely_empty() {
-        let app = App {
-            dash: Dashboard::new(),
-            ..App::populated()
-        };
-        app.rendered(80, 24);
-    }
-
-    #[test]
-    fn renders_network_names_and_counts() {
-        let text = App::populated().rendered(160, 40);
-        assert!(text.contains("Brighton Admin"), "SSID missing from render");
-        assert!(text.contains("<hidden>"), "hidden network missing");
-        assert!(text.contains("2 networks"), "network count missing");
-        assert!(text.contains("HomeWiFi"), "client's remembered SSID missing");
-        assert!(text.contains("drop 7"), "firmware drop counter missing");
-    }
-
-    #[test]
-    fn paused_and_filtering_states_render() {
-        let mut app = App::populated();
-        app.paused = true;
-        app.filtering = true;
-        app.filter = "gram".into();
-        let text = app.rendered(120, 30);
-        assert!(text.contains("PAUSED"));
-        assert!(text.contains("filter"));
     }
 }

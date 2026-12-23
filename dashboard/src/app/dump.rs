@@ -2,7 +2,7 @@ use std::io::Write;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-use dashboard::SortKey;
+use crate::SortKey;
 
 use super::App;
 use crate::ellipsize::Ellipsize;

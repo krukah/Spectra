@@ -2,13 +2,13 @@ use core::fmt::{self, Write};
 
 /// A `fmt::Write` cursor over a caller-provided buffer. Overflow is an error,
 /// never a truncation.
-pub struct ByteWriter<'a> {
-    buf: &'a mut [u8],
+pub struct ByteWriter<'buf> {
+    buf: &'buf mut [u8],
     pos: usize,
 }
 
-impl<'a> ByteWriter<'a> {
-    pub fn new(buf: &'a mut [u8]) -> Self {
+impl<'buf> ByteWriter<'buf> {
+    pub fn new(buf: &'buf mut [u8]) -> Self {
         Self { buf, pos: 0 }
     }
 

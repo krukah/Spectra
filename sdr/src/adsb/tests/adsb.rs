@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 
 /// Real frames off the air must have a zero CRC residual, or nothing else here
 /// can be trusted.

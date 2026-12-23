@@ -99,14 +99,12 @@ impl Opts {
     pub fn adsb(&self, out: &mut impl Write) -> Result<(), Error> {
         let mut src = self.open_source()?;
         writeln!(out, "{}", src.header())?;
-
         let mut demod = Demod::new();
         let mut tracker = Tracker::new();
         let mut buf = vec![Iq::default(); 65_536];
         let mut frames = Vec::new();
         let started = Instant::now();
         let mut last_status = Instant::now();
-
         loop {
             let n = src.read(&mut buf)?;
             if n == 0 {
@@ -125,7 +123,6 @@ impl Opts {
                 break;
             }
         }
-
         frames.clear();
         demod.finish(&mut frames);
         Self::emit(&frames, &mut tracker, out)?;
@@ -145,7 +142,6 @@ impl Opts {
         let mut err = io::stderr().lock();
         writeln!(err, "{}", src.header())?;
         writeln!(err, "{}", wf.axis(rate, center))?;
-
         let started = Instant::now();
         loop {
             let n = src.read(&mut buf)?;
@@ -159,7 +155,6 @@ impl Opts {
                 break;
             }
         }
-
         writeln!(err, "{}", wf.axis(rate, center))?;
         Ok(())
     }

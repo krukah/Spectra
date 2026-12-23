@@ -8,10 +8,12 @@ description = "Software-defined radio receiver scaffold: IQ source abstraction, 
 [lib]
 name = "sdr"
 path = "src/lib.rs"
+doctest = false
 
 [[bin]]
 name = "sdr"
 path = "src/main.rs"
+test = false
 
 [dependencies]
 rustfft = "6"
