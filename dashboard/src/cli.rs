@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use dashboard::{Input, Oui};
+use crate::{Input, Oui};
 
 use crate::app::App;
 use crate::cli_error::CliError;

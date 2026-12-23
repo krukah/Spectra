@@ -4,17 +4,17 @@ use super::ByteWriter;
 use crate::dot11::{MgmtFrame, MgmtSubtype};
 
 /// One observation as it goes on the wire.
-pub struct Record<'a> {
-    frame: &'a MgmtFrame,
+pub struct Record<'frame> {
+    frame: &'frame MgmtFrame,
     rssi: i32,
 }
 
-impl<'a> Record<'a> {
+impl<'frame> Record<'frame> {
     /// Tag (1) + 2 MACs (17 each) + RSSI (4) + channel (3) + SSID (32) + 6
     /// separators + newline, with headroom.
     pub const MAX_LEN: usize = 128;
 
-    pub fn new(frame: &'a MgmtFrame, rssi: i32) -> Self {
+    pub fn new(frame: &'frame MgmtFrame, rssi: i32) -> Self {
         Self { frame, rssi }
     }
 
@@ -29,7 +29,6 @@ impl<'a> Record<'a> {
             MgmtSubtype::ProbeRequest => "Q",
             MgmtSubtype::Other(_) => "?",
         };
-
         w.write_str(tag).ok()?;
         w.write_char('\t').ok()?;
         w.mac(self.frame().bssid()).ok()?;
@@ -44,7 +43,7 @@ impl<'a> Record<'a> {
         Some(w.written())
     }
 
-    fn frame(&self) -> &'a MgmtFrame {
+    fn frame(&self) -> &'frame MgmtFrame {
         self.frame
     }
 

@@ -45,13 +45,10 @@ impl Cdc {
     /// driven by [`Cdc::run`]; the read half is dropped, since nothing comes from the host.
     pub fn new(usb0: USB0<'static>, dp: impl UsbDp + 'static, dm: impl UsbDm + 'static) -> (Device, Self) {
         let usb = Usb::new(usb0, dp, dm);
-
         // Bus-powered: without VBUS the chip is off too, and no sense pin is wired.
         let mut otg = OtgConfig::default();
         otg.vbus_detection = false;
-
         let driver = Driver::new(usb, EP_OUT.init([0; 256]), otg);
-
         let mut cfg = DeviceConfig::new(Self::VID, Self::PID);
         cfg.manufacturer = Some("Spectra");
         cfg.product = Some(Self::PRODUCT);
@@ -64,7 +61,6 @@ impl Cdc {
         cfg.device_sub_class = 0x02;
         cfg.device_protocol = 0x01;
         cfg.composite_with_iads = true;
-
         let mut builder = Builder::new(
             driver,
             cfg,
@@ -73,10 +69,8 @@ impl Cdc {
             MSOS_DESC.init([0; 128]),
             CONTROL_BUF.init([0; 64]),
         );
-
         let class = CdcAcmClass::new(&mut builder, CDC_STATE.init(State::new()), Self::MAX_PACKET);
         let (tx, _rx) = class.split();
-
         (builder.build(), Self(tx))
     }
 

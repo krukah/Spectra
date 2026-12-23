@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use dashboard::{Dashboard, Line, Mac, Oui, SortKey};
+use crate::{Dashboard, Line, Mac, Oui, SortKey};
 
 const CAPTURE: &str = include_str!("capture.tsv");
 
@@ -37,7 +37,6 @@ fn finds_networks_and_clients() {
     let d = Dashboard::loaded();
     assert!(d.networks().len() > 10, "only {} networks", d.networks().len());
     assert!(!d.clients().is_empty(), "no clients found");
-
     // A network keyed by broadcast would mean probe requests leaked into the AP table.
     assert!(!d.networks().contains_key(&Mac::from([0xFF; 6])), "broadcast address ended up in the network table");
 }
@@ -93,7 +92,6 @@ fn randomized_addresses_are_recognised_in_real_data() {
     let d = Dashboard::loaded();
     let randomized = d.networks().keys().filter(|m| m.is_locally_administered()).count();
     assert!(randomized > 0, "expected some locally administered BSSIDs in this capture");
-
     let oui = Oui::empty();
     for mac in d.networks().keys().filter(|m| m.is_locally_administered()) {
         assert_eq!(oui.describe(mac), "randomized");

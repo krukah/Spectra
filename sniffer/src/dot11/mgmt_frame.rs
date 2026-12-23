@@ -33,18 +33,15 @@ impl MgmtFrame {
             return None;
         }
         let subtype = MgmtSubtype::from(fc0);
-
         let ie_start = match subtype {
             MgmtSubtype::Beacon | MgmtSubtype::ProbeResponse => Self::MAC_HEADER_LEN + Self::BEACON_FIXED_LEN,
             MgmtSubtype::ProbeRequest => Self::MAC_HEADER_LEN,
             MgmtSubtype::Other(_) => return None,
         };
-
         let mut source = [0u8; 6];
         let mut bssid = [0u8; 6];
         source.copy_from_slice(&frame[10..16]);
         bssid.copy_from_slice(&frame[16..22]);
-
         let mut out = Self {
             subtype,
             source,

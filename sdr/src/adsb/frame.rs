@@ -24,7 +24,6 @@ impl Frame {
         if raw.crc() != 0 {
             return None;
         }
-
         let df = raw[0] >> 3;
         let mut frame = Self {
             raw: raw.to_vec(),
@@ -35,16 +34,13 @@ impl Frame {
             altitude_ft: None,
             cpr: None,
         };
-
         // DF17/18 carry the address in the clear; other formats overlay it on
         // the parity, which needs a candidate list and is out of scope.
         if (df == 17 || df == 18) && raw.len() == 14 {
             *frame.icao_mut() = Some((u32::from(raw[1]) << 16) | (u32::from(raw[2]) << 8) | u32::from(raw[3]));
-
             let me = &raw[4..11];
             let tc = me[0] >> 3;
             *frame.tc_mut() = Some(tc);
-
             match tc {
                 1..=4 => *frame.callsign_mut() = Self::callsign_of(me),
                 9..=18 => {
@@ -54,7 +50,6 @@ impl Frame {
                 _ => {}
             }
         }
-
         Some(frame)
     }
 

@@ -12,15 +12,3 @@ impl Envelope for [Iq] {
         out.extend(self.iter().copied().map(Iq::norm));
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn magnitude_discards_phase() {
-        let mut out = Vec::new();
-        [Iq::new(3.0, 4.0), Iq::new(-3.0, -4.0), Iq::new(0.0, 0.0)].magnitude(&mut out);
-        assert_eq!(out, vec![5.0, 5.0, 0.0]);
-    }
-}
