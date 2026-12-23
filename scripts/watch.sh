@@ -48,10 +48,13 @@ echo "   wrong (no firmware / not running). Over the Flipper bridge it may" >&2
 echo "   just mean the bridge isn't started. See README §3." >&2
 echo >&2
 
-stty -f "$PORT" "$BAUD" raw -echo 2>/dev/null || {
+# The port becomes stdin: BSD and GNU stty disagree on the flag that names a
+# device, and holding it open keeps the settings until cat takes over.
+{ exec <"$PORT" && stty "$BAUD" raw -echo; } 2>/dev/null || {
   echo "Could not configure $PORT — is another program holding it?" >&2
   exit 1
 }
 
 # cat -v so stray binary from a boot log is visible rather than eating the terminal.
-exec cat -v "$PORT"
+# -u because BSD cat otherwise buffers when piped into the dashboard.
+exec cat -uv
