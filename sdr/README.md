@@ -9,7 +9,7 @@ Sibling to [`sniffer`](../sniffer). That project sniffs 2.4 GHz Wi-Fi with the r
 ## The layer map
 
 ```
-Layer 0  hardware transport   SoapySDR                  source/     (feature "soapy")
+Layer 0  hardware transport   SoapySDR or ESP-SDR       source/     (feature "soapy" for the first)
 Layer 1  IQ sample stream     Complex<f32>              iq.rs       (type Iq)
 Layer 2  DSP primitives       window, FFT, magnitude    dsp/
 Layer 3  flowgraph/scheduler  — not used, see below
@@ -38,7 +38,7 @@ It is deliberately absent here. A plain `while` loop over `source.read()` teache
 ## Quick start (no radio needed)
 
 ```bash
-cargo test                      # 36 tests, no hardware
+cargo test                      # no hardware needed
 cargo build --release
 
 # Decode Mode S messages from hex — pure Layer 4, instant
@@ -97,6 +97,25 @@ cargo build --release --features soapy
 > **Untested against hardware.** `SoapySource` builds and passes clippy against SoapySDR 0.9, but has never been run with a dongle attached. Everything else in this crate is tested.
 
 You will also want an antenna. The stubby one bundled with a dongle will pick up strong aircraft within a few miles; 1090 MHz wants roughly a 69 mm quarter-wave element.
+
+### With the devboard you already have
+
+[ESP-SDR](https://github.com/ESPARGOS/esp-sdr) turns the Flipper Wi-Fi Devboard's ESP32-S2 into a 1.85–2.75 GHz receiver. Flash its ESP32-S2 image from the [browser installer](https://espargos.net/espsdr/app/flash.html); this replaces the sniffer until you flash that back. Then:
+
+```bash
+../scripts/ports.sh       # find the port
+./target/release/sdr waterfall --source esp:/dev/cu.usbmodemNN --freq 2437 --rate 40
+```
+
+- **Bursts, not a stream.** The S2 records 12,284 samples (0.3 ms at 40 Msps), stops, and sends them. `IqSource::contiguous` is false at each seam, so a decoder drops its carry instead of joining samples that were never adjacent.
+- **80, 40 or 16 Msps, whole MHz.** 40 and 16 skip samples of the 80 Msps stream with no digital filter, so signals outside the band alias into it.
+- **No ADS-B.** 1090 MHz is out of the chip's reach.
+- **Native USB only.** A UART bridge needs 2 Mbaud, which this source does not set.
+- **It can transmit.** ESP-SDR's docs say the chip's own startup and background calibration may, though the firmware only receives.
+
+> **Untested against hardware.** `EspSource` is tested against a simulated board that speaks the protocol as documented.
+
+This crate only talks to that firmware over serial. ESP-SDR is GPL-3.0; none of its code is here.
 
 ## Why ADS-B first
 
